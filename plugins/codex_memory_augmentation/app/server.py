@@ -33,7 +33,7 @@ def object_schema(properties=None, required=()):
     return {'type': 'object', 'properties': properties or {}, 'required': list(required), 'additionalProperties': False}
 
 
-def tool(name, title, schema, read_only, destructive=False, metadata=None, output=None):
+def tool(name, title, schema, read_only, destructive=False, metadata=None, output=None, *, model_visible=False):
     descriptions = {
         HOOK_STATUS: '检查记忆插件的两个会话钩子是否已启用和信任。',
         HOOK_SETTINGS: '打开 ChatGPT Desktop设置，供用户审核记忆钩子。',
@@ -49,7 +49,7 @@ def tool(name, title, schema, read_only, destructive=False, metadata=None, outpu
         'name': name, 'title': title, 'description': descriptions[name], 'inputSchema': schema,
         **({'outputSchema': output} if output else {}),
         'annotations': {'readOnlyHint': read_only, 'destructiveHint': destructive, 'openWorldHint': False},
-        '_meta': metadata or {'ui': {'visibility': ['app']}},
+        '_meta': metadata or {'ui': {'visibility': ['model', 'app'] if model_visible else ['app']}},
     }
 
 
@@ -83,14 +83,14 @@ TOOLS = [
         'offset': {'type': 'integer', 'minimum': 0},
         'limit': {'type': 'integer', 'minimum': 1, 'maximum': 32000},
         'query': TEXT, 'version': TEXT,
-    }, ('section',)), True, metadata={'ui': {'visibility': ['model', 'app']}}),
+    }, ('section',)), True, model_visible=True),
     tool(LIST, '查询全局记忆', object_schema({
         'query': {'type': 'string', 'maxLength': 200},
         'category': {'type': 'string', 'enum': list(memory.CATEGORIES)},
         'pinned': {'type': 'boolean'},
         'must_respond': {'type': 'boolean', 'description': '仅查询重要的记忆。'},
         'offset': {'type': 'integer', 'minimum': 0, 'maximum': 5000},
-    }), True, output={'type':'object','properties': {'memories': {'type':'array','items':MEMORY_OUTPUT}, 'hasMore': {'type':'boolean'}}, 'required':['memories','hasMore'], 'additionalProperties':False}),
+    }), True, output={'type':'object','properties': {'memories': {'type':'array','items':MEMORY_OUTPUT}, 'hasMore': {'type':'boolean'}}, 'required':['memories','hasMore'], 'additionalProperties':False}, model_visible=True),
     tool(SAVE, '保存全局记忆', object_schema({
         'id': MEMORY_ID, 'revision': REVISION, 'key': {'type': 'string', 'maxLength': 160},
         'title': {'type': 'string', 'maxLength': 200}, 'content': TEXT,
@@ -98,11 +98,11 @@ TOOLS = [
         'tags': {'type': 'array', 'maxItems': 12, 'items': {'type': 'string', 'maxLength': 60}},
         'pinned': {'type': 'boolean'},
         'must_respond': {'type': 'boolean', 'description': '在普通记忆之前优先加载。仅按用户明确要求更改。'},
-    }, ('title', 'content', 'category', 'tags', 'pinned')), False, True, output={'type':'object','properties': {'action':{'type':'string'}, 'memory':MEMORY_OUTPUT},'required':['action','memory'],'additionalProperties':False}),
-    tool(DELETE, '删除全局记忆', object_schema({'id': MEMORY_ID, 'revision': REVISION}, ('id', 'revision')), False, True, output={'type':'object','properties': {'action':{'type':'string'},'id':{'type':'string'},'title':{'type':'string'},'scope':{'type':'string','const':'global'}},'required':['action','id','title','scope'],'additionalProperties':False}),
+    }, ('title', 'content', 'category', 'tags', 'pinned')), False, True, output={'type':'object','properties': {'action':{'type':'string'}, 'memory':MEMORY_OUTPUT},'required':['action','memory'],'additionalProperties':False}, model_visible=True),
+    tool(DELETE, '删除全局记忆', object_schema({'id': MEMORY_ID, 'revision': REVISION}, ('id', 'revision')), False, True, output={'type':'object','properties': {'action':{'type':'string'},'id':{'type':'string'},'title':{'type':'string'},'scope':{'type':'string','const':'global'}},'required':['action','id','title','scope'],'additionalProperties':False}, model_visible=True),
 ]
 RESOURCE = {
-    'uri': URI, 'name': '记忆管理', 'mimeType': MIME,
+    'uri': URI, 'name': '记忆', 'mimeType': MIME,
     '_meta': {'ui': {'csp': {}}, 'openai/ui': {'preferredDisplayMode': 'fullscreen', 'availableDisplayModes': ['inline', 'fullscreen']}},
 }
 
@@ -187,7 +187,7 @@ def dispatch(method, params):
         try:
             result = call_tool(params.get('name'), params.get('arguments', {}))
             content = [{'type': 'text', 'text': '打开全局记忆管理。' if params.get('name') == OPEN else '操作完成。'}]
-            if params.get('name') == READ:
+            if params.get('name') in (READ, LIST, SAVE, DELETE):
                 content = [{'type': 'text', 'text': json.dumps(result, ensure_ascii=False)}]
             return {'structuredContent': result, 'content': content}
         except (ValueError, OSError, sqlite3.Error) as error:

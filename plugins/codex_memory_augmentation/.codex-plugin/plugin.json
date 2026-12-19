@@ -1,11 +1,11 @@
 {
   "name": "codex_memory_augmentation",
   "version": "1.0.0",
-  "description": "为ChatGPT Desktop/Codex添加比较自由的记忆功能，安装前请关闭本机codex的记忆功能",
+  "description": "记忆增强 for ChatGPT Desktop/Codex。跨会话保存、查找和管理全局记忆。",
   "skills": "./skills/",
   "interface": {
-    "displayName": "Memory Augmentation for ChatGPT Desktop/Codex",
-    "shortDescription": "更自由的记忆功能！",
+    "displayName": "记忆",
+    "shortDescription": "跨会话保存、查找和管理全局记忆",
     "defaultPrompt": [
       "从这条消息中识别需要长期保留的全局偏好并直接保存。",
       "查看和管理已保存的全局记忆。",
@@ -15,7 +15,7 @@
     "logoDark": "./assets/logo-dark.png",
     "composerIcon": "./assets/icon.png",
     "composerIconDark": "./assets/icon-dark.png",
-    "longDescription": "用 Markdown 编辑重要记忆和普通记忆。每次对话完整加载重要记忆，普通记忆默认自动携带 15,000 字，可调整字数，超出部分按需读取。",
+    "longDescription": "用 Markdown 管理重要记忆和普通记忆。新会话优先完整加载重要记忆，普通记忆默认加载前 15,000 字，超出部分按需读取。",
     "capabilities": [
       "保存记忆",
       "检索记忆",
