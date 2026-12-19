@@ -10,7 +10,7 @@
 | codex_memory_augmentation | 1.0.0 | [README](./plugins/codex_memory_augmentation/README.md) |
 
 # How to install:
-## Chatgpt Desktop
+## ChatGPT Desktop
 1.点击 “侧边栏” 的 “插件”
 
 2.点击 “添加” ---> “添加插件市场”

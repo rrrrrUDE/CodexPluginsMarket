@@ -26,7 +26,9 @@ codex plugin add codex_memory_augmentation@rrrrrude-plugins-market
 
 ## 在 Codex CLI 中使用
 
-安装后运行 `codex`，在交互界面输入 `/hooks`，审核并信任插件的两个钩子。然后新建会话，可以直接说「查看我的重要记忆」或「记住我偏好中文回复」。也可通过 [记忆命令行工具](skills/memory/references/usage.md) 查询、更新和导出记忆。
+安装后运行 `codex`，在交互界面输入 `/hooks`，审核并信任插件的两个钩子。新建会话后，输入 `/skills` 并选择 `codex_memory_augmentation:memory`（记忆增强 for ChatGPT Desktop/Codex）。也可以在输入框键入 `$` 并从补全列表选中该技能，再输入「查看我的重要记忆」或「记住我偏好中文回复」。
+
+可通过 [记忆命令行工具](skills/memory/references/usage.md) 查询、更新和导出记忆。
 
 ## 加载规则
 

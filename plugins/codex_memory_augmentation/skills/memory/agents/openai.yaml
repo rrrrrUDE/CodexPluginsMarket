@@ -1,6 +1,6 @@
 interface:
-  display_name: "Codex Memory"
-  short_description: "保存和查找跨会话的全局记忆"
+  display_name: "记忆增强 for ChatGPT Desktop/Codex"
+  short_description: "查看、保存和管理跨会话的全局记忆"
   icon_small: "./assets/memory-small.svg"
   icon_large: "./assets/memory.png"
-  default_prompt: "查看我保存的全局偏好。"
+  default_prompt: "查看我的全局记忆，按重要记忆和普通记忆列出摘要。"
