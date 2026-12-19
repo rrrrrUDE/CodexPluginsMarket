@@ -17,12 +17,13 @@ py -3 scripts/memory.py status
 py -3 scripts/memory.py list --pinned
 py -3 scripts/memory.py search --query '回复语言'
 py -3 scripts/memory.py remember --key reply.language --title '回复语言' --content '优先使用中文回复' --category preference --tag language --pin
-py -3 scripts/memory.py get <memory-id>
-py -3 scripts/memory.py update <memory-id> --expected-revision 1 --content '默认中文，技术词保留英文'
-py -3 scripts/memory.py forget <memory-id> --expected-revision 2
+$memoryId = '在这里填入查询返回的 ID'
+py -3 scripts/memory.py get $memoryId
+py -3 scripts/memory.py update $memoryId --expected-revision 1 --content '默认中文，技术词保留英文'
+py -3 scripts/memory.py forget $memoryId --expected-revision 2
 ```
 
-更新和删除使用 `get` 取得的版本号。删除前核对完整正文，若只需删除部分内容，用 `update` 保存其余文字。若是桌面端，优先使用侧栏「记忆」入口；它会调用同一组全局工具。
+将 `$memoryId` 的值替换为查询返回的 ID。更新和删除参数中的版本号也要分别替换为操作前通过 `get` 取得的 `revision`。若只需删除部分内容，用 `update` 保存其余文字。桌面端可从侧栏打开「记忆」。
 
 ## 重要记忆和普通记忆
 

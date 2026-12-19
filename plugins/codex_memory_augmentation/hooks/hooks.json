@@ -6,7 +6,8 @@
           {
             "type": "command",
             "command": "node \"$PLUGIN_ROOT/app/launch.cjs\" UserPromptSubmit",
-            "statusMessage": "正在加载重要记忆和普通记忆",
+            "statusMessage": "正在加载重要记忆",
+            "additionalContextLimit": 0,
             "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'app','launch.cjs'))\" -- UserPromptSubmit",
             "timeout": 5
           }

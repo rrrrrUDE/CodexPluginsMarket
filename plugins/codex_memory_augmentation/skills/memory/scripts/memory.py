@@ -112,6 +112,11 @@ def database(path, write=False):
         else:
             con.execute('BEGIN')
         version=con.execute('PRAGMA user_version').fetchone()[0]
+        if version == 0 and not write:
+            # A rolled-back first write can leave an empty file behind.
+            if con.execute('SELECT 1 FROM sqlite_schema LIMIT 1').fetchone() is None:
+                yield None
+                return
         if version==0 and write:
             con.execute('CREATE TABLE IF NOT EXISTS memories (id TEXT PRIMARY KEY, key TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, scope TEXT NOT NULL, project TEXT NOT NULL, category TEXT NOT NULL, tags TEXT NOT NULL, pinned INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, revision INTEGER NOT NULL, UNIQUE(scope,project,key))')
             con.execute('CREATE INDEX IF NOT EXISTS memory_scope ON memories(scope,project,pinned,updated_at)')
