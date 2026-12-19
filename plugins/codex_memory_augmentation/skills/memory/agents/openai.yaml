@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codex Memory"
+  short_description: "保存和查找跨会话的全局记忆"
+  icon_small: "./assets/memory-small.svg"
+  icon_large: "./assets/memory.png"
+  default_prompt: "查看我保存的全局偏好。"

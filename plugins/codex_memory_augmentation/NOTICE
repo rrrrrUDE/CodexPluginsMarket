@@ -1,0 +1,5 @@
+This plugin contains an original local memory skill and Codex lifecycle hook.
+The hook format follows the Codex plugin documentation for hooks/hooks.json.
+The memory database is local to the Codex user directory and shared by the CLI and hook.
+
+Markdown preview uses Marked 17.0.5. See app/vendor/marked.LICENSE.md.

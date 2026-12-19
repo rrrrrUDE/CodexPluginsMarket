@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/app/launch.cjs\" SessionStart",
+            "statusMessage": "正在加载重要记忆和普通记忆",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'app','launch.cjs'))\" -- SessionStart",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/app/launch.cjs\" UserPromptSubmit",
+            "statusMessage": "正在加载重要记忆和普通记忆",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'app','launch.cjs'))\" -- UserPromptSubmit",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

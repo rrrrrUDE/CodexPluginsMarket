@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "codex_memory": {
+      "command": "node",
+      "args": [
+        "app/launch.cjs"
+      ],
+      "cwd": "./"
+    }
+  }
+}
