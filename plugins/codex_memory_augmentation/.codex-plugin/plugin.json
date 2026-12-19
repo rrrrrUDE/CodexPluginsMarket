@@ -4,7 +4,7 @@
   "description": "记忆增强 for ChatGPT Desktop/Codex。跨会话保存、查找和管理全局记忆。",
   "skills": "./skills/",
   "interface": {
-    "displayName": "记忆",
+    "displayName": "记忆增强 for ChatGPT Desktop/Codex",
     "shortDescription": "跨会话保存、查找和管理全局记忆",
     "defaultPrompt": [
       "从这条消息中识别需要长期保留的全局偏好并直接保存。",
