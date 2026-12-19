@@ -5,7 +5,9 @@
       "args": [
         "app/launch.cjs"
       ],
-      "cwd": "./"
+      "cwd": "./",
+      "required": true,
+      "startup_readiness": "connection"
     }
   }
 }

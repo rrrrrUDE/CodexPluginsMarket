@@ -30,7 +30,9 @@ codex plugin add codex_memory_augmentation@rrrrrude-plugins-market
 
 ## 加载规则
 
-- **重要记忆**在新会话开始时优先完整加载，适合长期有效的称呼、语气和协作习惯。旧版「必须回应」记录归入这一栏。
+启用插件后，Codex CLI 和 ChatGPT Desktop 会在会话启动时等待记忆 MCP 服务建立连接。服务启动失败时，Codex 会报告错误并停止该次会话启动。
+
+- **重要记忆**在新建或恢复会话时，由已信任的 `SessionStart` 钩子优先完整加载，适合长期有效的称呼、语气和协作习惯。旧版「必须回应」记录归入这一栏。
 - **普通记忆**默认加载前 15,000 字。可在输入框下方调整携带量，设为 0 时全部按需读取。空格、换行和 Markdown 标记也计入字数。助手可以按位置或关键词读取超出部分。
 
 同一会话会复用已加载的内容，记忆或携带量变化后，在下一次提交消息时重新加载。会话缓存只保存会话标识和版本的摘要。桌面端和 CLI 共用本地 SQLite 数据库，默认位于 `$CODEX_HOME/memory/codex_memory/memory.sqlite3`。如果未设置 `CODEX_HOME`，则使用 `~/.codex`。
