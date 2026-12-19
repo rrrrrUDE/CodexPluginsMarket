@@ -8,7 +8,8 @@
 <style>
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff,#212121);
+  --bg: var(--color-background-primary,light-dark(#fff,#181818));
+  --bottom-inset: 92px;
   --text: light-dark(#171717,#f5f5f5);
   --secondary: light-dark(#686868,#b4b4b4);
   --subtle: light-dark(#f5f5f5,#303030);
@@ -20,10 +21,11 @@
 }
 * {box-sizing:border-box}
 body,h1,h2,p {margin:0}
-main {max-width:820px; margin:auto; padding:16px clamp(16px,5vw,42px) 40px}
+html {scroll-padding-bottom:var(--bottom-inset)}
+main {max-width:820px; margin:auto; padding:16px clamp(16px,5vw,42px) calc(var(--bottom-inset) + 24px)}
 header,.bar,.tabs,.limit,.totals,.right {display:flex; align-items:center; gap:10px}
 header,.bar,.limit,.totals {justify-content:space-between}
-header {position:sticky; top:0; padding:12px 0 16px; background:var(--bg); z-index:1}
+header {padding:12px 0 16px; flex-wrap:wrap}
 h1 {font-size:25px; font-weight:640; letter-spacing:-.6px}
 h2,.limit label {font-size:16px; font-weight:600}
 button,input,textarea {font:inherit; color:inherit; background:transparent; border:0}
@@ -31,8 +33,28 @@ button {cursor:pointer; border-radius:999px; padding:7px 15px; font-size:14px; f
 button:hover {background:var(--subtle)}
 button:disabled {opacity:.46; cursor:default}
 :focus-visible {outline:2px solid var(--focus); outline-offset:2px}
-#save {background:var(--text); color:var(--bg); padding:8px 20px}
-#save:hover:enabled {opacity:.84}
+#save,#open-settings {background:var(--text); color:var(--bg); padding:8px 20px}
+#save:hover:enabled,#open-settings:hover:enabled {opacity:.84}
+#hooks {display:flex; align-items:center; gap:7px; font-size:13px; padding:7px 10px; border:1px solid var(--border)}
+#hooks::before,.hook-row span::before {content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dot,var(--secondary))}
+[data-state=ready] {--dot:light-dark(#178155,#46cc93)}
+[data-state=attention] {--dot:light-dark(#b75f00,#f4b450)}
+dialog {color:var(--text); background:var(--bg); width:min(452px,calc(100% - 28px)); padding:22px;
+  max-height:calc(100dvh - var(--bottom-inset) - 24px); border:1px solid var(--border);
+  border-radius:22px; box-shadow:0 16px 60px #0003; overflow:auto}
+dialog::backdrop {background:#0007}
+dialog h2 {font-size:19px}
+dialog p,dialog ol {font-size:14px; margin:12px 0}
+dialog ol {padding-left:22px}
+dialog li+li {margin-top:6px}
+dialog code {font-size:13px; background:var(--subtle); padding:2px 5px; border-radius:5px; overflow-wrap:anywhere}
+#close-hooks {font-size:22px; padding:0; height:32px; width:32px; color:var(--secondary)}
+.hook-row,.hook-actions {display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:14px}
+.hook-row {padding:10px 0; border-bottom:1px solid var(--border); flex-wrap:wrap}
+.hook-row span::before {margin-right:6px}
+.hook-actions {justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
+#check-hooks {border:1px solid var(--border)}
+#settings-error {color:var(--danger)}
 small,.hint,.totals,#status {color:var(--secondary); font-size:13px}
 #error {color:var(--danger); font-size:14px; overflow-wrap:anywhere}
 #reload {border:1px solid var(--border); margin:8px 0}
@@ -69,6 +91,10 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
 [hidden] {display:none!important}
 @media(max-width:440px) {
   main {padding-top:4px}
+  .right {gap:6px; flex-wrap:wrap}
+  #save,#open-settings {padding:7px 13px}
+  #hooks {font-size:12px; padding:6px 8px}
+  dialog {padding:16px}
   .hint {font-size:12px}
   .tabs button {padding:4px 10px}
   .bar {gap:6px}
@@ -82,7 +108,10 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
 <main>
 <header>
   <h1>记忆</h1>
-  <div class="right"><span id="status" role="status">正在读取…</span><button id="save" disabled>保存</button></div>
+  <div class="right">
+    <button id="hooks" aria-haspopup="dialog" aria-controls="hook-dialog">钩子检测中</button>
+    <span id="status" role="status">正在读取…</span><button id="save" disabled>保存</button>
+  </div>
 </header>
 <p id="error" role="alert"></p>
 <button id="reload" hidden>重新加载</button>
@@ -119,6 +148,24 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
   <div class="totals"><span id="used"></span><span id="remaining">超出部分按需读取</span></div>
 </section>
 </main>
+<dialog id="hook-dialog" aria-labelledby="hook-title" aria-describedby="hook-message">
+  <div class="bar">
+    <h2 id="hook-title">记忆钩子</h2>
+    <button id="close-hooks" aria-label="关闭" autofocus>×</button>
+  </div>
+  <p id="hook-message" role="status">正在检查两个记忆钩子…</p>
+  <div class="hook-row">SessionStart<span id="sessionStart">检测中</span></div>
+  <div class="hook-row">UserPromptSubmit<span id="userPromptSubmit">检测中</span></div>
+  <ol>
+    <li>打开 ChatGPT Desktop设置，选择「钩子」，找到 <code>codex_memory_augmentation</code>。</li>
+    <li>核对上面两项，启用并信任需要的钩子。返回此页重新检测，然后新建对话。</li>
+  </ol>
+  <p id="settings-error" role="alert" hidden></p>
+  <div class="hook-actions">
+    <button id="check-hooks">重新检测</button>
+    <button id="open-settings">打开设置</button>
+  </div>
+</dialog>
 <script>__MARKED_JS__
 </script>
 <script>
@@ -143,6 +190,14 @@ function request(method, params) {
 function setTheme(context) {
   if (context?.theme === 'light' || context?.theme === 'dark') {
     document.documentElement.style.colorScheme = context.theme;
+  }
+  const background = context?.styles?.variables?.['--color-background-primary'];
+  if (background && CSS.supports('color',background)) {
+    document.documentElement.style.setProperty('--color-background-primary',background);
+  }
+  const bottom = context?.safeAreaInsets?.bottom;
+  if (Number.isFinite(bottom)) {
+    document.documentElement.style.setProperty('--bottom-inset', Math.max(88,bottom) + 'px');
   }
 }
 window.addEventListener('message', event => {
@@ -173,6 +228,75 @@ const carry = element('carry');
 const fields = [...document.querySelectorAll('textarea')];
 const save = element('save');
 const reload = element('reload');
+const hookDialog = element('hook-dialog');
+const hookButton = element('hooks');
+const hookLabels = {
+  ready:'已启用', untrusted:'待信任', modified:'需重新审核',
+  disabled:'已停用', missing:'未找到', unknown:'无法确认',
+};
+let checking = false;
+let lastCheck = 0;
+
+function showHooks() {
+  if (!hookDialog.open) hookDialog.showModal();
+}
+async function checkHooks(prompt = false) {
+  if (checking) return;
+  checking = true;
+  const retry = element('check-hooks');
+  retry.disabled = true;
+  retry.textContent = '检测中…';
+  let result;
+  try {
+    result = await tool('get_memory_hook_status');
+  } catch {
+    result = {};
+  }
+  const states = ['sessionStart','userPromptSubmit'].map(event => {
+    const state = Object.hasOwn(hookLabels, result[event]) ? result[event] : 'unknown';
+    const label = element(event);
+    label.textContent = hookLabels[state];
+    label.dataset.state = state === 'ready' || state === 'unknown' ? state : 'attention';
+    return state;
+  });
+  const ready = states.filter(state => state === 'ready').length;
+  const unknown = states.includes('unknown');
+  const missing = states.includes('missing');
+  const needsSetup = states.some(state => state !== 'ready' && state !== 'unknown');
+  hookButton.dataset.state = needsSetup ? 'attention' : unknown ? 'unknown' : 'ready';
+  hookButton.textContent = unknown ? '钩子待确认' : '钩子 ' + ready + '/2';
+  hookButton.title = '查看钩子状态与开启方法';
+  element('hook-title').textContent = needsSetup ? '开启记忆钩子' : '记忆钩子';
+  let message = '两个钩子均已启用并受信任。新会话会自动加载记忆。';
+  if (missing) message = '未找到全部记忆钩子。请先确认插件已启用，再检查钩子设置。';
+  else if (needsSetup) message = '记忆可以保存，但自动加载或更新可能受影响。请审核下列钩子。';
+  else if (unknown) message = '暂时无法确认钩子状态。请检查 ChatGPT Desktop设置，或稍后重新检测。';
+  element('hook-message').textContent = message;
+  retry.textContent = '重新检测';
+  retry.disabled = false;
+  checking = false;
+  lastCheck = Date.now();
+  if (prompt && needsSetup) showHooks();
+}
+hookButton.onclick = () => {
+  showHooks();
+  checkHooks();
+};
+element('close-hooks').onclick = () => hookDialog.close();
+element('check-hooks').onclick = () => checkHooks();
+element('open-settings').onclick = async () => {
+  const error = element('settings-error');
+  error.hidden = true;
+  try {
+    await tool('open_memory_hook_settings');
+  } catch {
+    error.textContent = '无法直接打开设置，请从 ChatGPT Desktop 左下角进入「设置 → 钩子」。';
+    error.hidden = false;
+  }
+};
+window.addEventListener('focus', () => {
+  if (lastCheck && Date.now() - lastCheck > 3000) checkHooks();
+});
 const format = value => value.toLocaleString('zh-CN');
 let original;
 let busy = false;
@@ -290,6 +414,7 @@ async function connect() {
     new ResizeObserver(() => post({method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}}))
       .observe(document.querySelector('main'));
     await load();
+    await checkHooks(true);
   } catch (error) {
     element('status').textContent = '';
     element('error').textContent = error.message;

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import hook_status
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'skills/memory/scripts'))
@@ -21,6 +22,8 @@ PAGE_SIZE = 30
 GET_DOCUMENTS = 'get_memory_documents'
 SAVE_DOCUMENTS = 'save_memory_documents'
 READ = 'read_memory_section'
+HOOK_STATUS = 'get_memory_hook_status'
+HOOK_SETTINGS = 'open_memory_hook_settings'
 
 
 def object_schema(properties=None, required=()):
@@ -29,6 +32,8 @@ def object_schema(properties=None, required=()):
 
 def tool(name, title, schema, read_only, destructive=False, metadata=None, output=None):
     descriptions = {
+        HOOK_STATUS: '检查记忆插件的两个会话钩子是否已启用和信任。',
+        HOOK_SETTINGS: '打开 ChatGPT Desktop设置，供用户审核记忆钩子。',
         GET_DOCUMENTS: '加载两份 Markdown 记忆和普通记忆的自动携带量。',
         SAVE_DOCUMENTS: '按版本保存两份 Markdown 记忆和普通记忆的自动携带量。',
         READ: '按需读取重要或普通记忆。offset 从零开始，接续时使用上次的 next_offset。query 可选，用于查找关键词。',
@@ -63,6 +68,8 @@ TOOLS = [
         'ui': {'resourceUri': URI, 'visibility': ['app']},
         'openai/ui': {'entrypoints': [{'type': 'global'}]},
     }), 'icons': [{'src': ICON, 'mimeType': 'image/svg+xml', 'sizes': ['20x20']}]},
+    tool(HOOK_STATUS, '检查记忆钩子', object_schema(), True),
+    tool(HOOK_SETTINGS, '打开 ChatGPT Desktop设置', object_schema(), False),
     tool(GET_DOCUMENTS, '加载记忆', object_schema(), True),
     tool(SAVE_DOCUMENTS, '保存记忆', object_schema({
         'important': TEXT, 'normal': TEXT, 'carry': {'type': 'integer', 'minimum': 0},
@@ -120,6 +127,10 @@ def call_tool(name, args):
     validate_arguments(descriptor['inputSchema'], args)
     if name == OPEN:
         return {'ready': True}
+    if name == HOOK_STATUS:
+        return hook_status.check_hooks()
+    if name == HOOK_SETTINGS:
+        return hook_status.open_settings()
     if name == GET_DOCUMENTS:
         return memory.load_documents(memory.store_path())
     if name == SAVE_DOCUMENTS:

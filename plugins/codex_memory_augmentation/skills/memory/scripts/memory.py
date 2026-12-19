@@ -499,10 +499,11 @@ def hook(path, event, payload):
 
 
 def parser():
-    root=argparse.ArgumentParser(description=__doc__)
+    hook_help = '审核记忆钩子时，在终端运行 codex，然后输入 /hooks 并按回车。'
+    root=argparse.ArgumentParser(description=__doc__, epilog=hook_help)
     root.add_argument('--store',help='Override SQLite database file (testing or explicit custom storage)')
     sub=root.add_subparsers(dest='command',required=True)
-    sub.add_parser('status')
+    sub.add_parser('status', epilog=hook_help)
     p = sub.add_parser('carry')
     p.add_argument('amount', nargs='?', type=int)
     p = sub.add_parser('read')
