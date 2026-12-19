@@ -23,12 +23,12 @@
 body,h1,h2,p {margin:0}
 html {scroll-padding-bottom:var(--bottom-inset)}
 main {max-width:820px; margin:auto; padding:16px clamp(16px,5vw,42px) calc(var(--bottom-inset) + 24px)}
-header,.bar,.tabs,.limit,.totals,.right {display:flex; align-items:center; gap:10px}
-header,.bar,.limit,.totals {justify-content:space-between}
+header,.bar,.tabs,.right {display:flex; align-items:center; gap:10px}
+header,.bar {justify-content:space-between}
 header {padding:12px 0 16px; flex-wrap:wrap}
 h1 {font-size:25px; font-weight:640; letter-spacing:-.6px}
-h2,.limit label {font-size:16px; font-weight:600}
-button,input,textarea {font:inherit; color:inherit; background:transparent; border:0}
+h2 {font-size:16px; font-weight:600}
+button,textarea {font:inherit; color:inherit; background:transparent; border:0}
 button {cursor:pointer; border-radius:999px; padding:7px 15px; font-size:14px; font-weight:500}
 button:hover {background:var(--subtle)}
 button:disabled {opacity:.46; cursor:default}
@@ -55,16 +55,10 @@ dialog code {font-size:13px; background:var(--subtle); padding:2px 5px; border-r
 .hook-actions {justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
 #check-hooks {border:1px solid var(--border)}
 #settings-error {color:var(--danger)}
-small,.hint,.totals,#status {color:var(--secondary); font-size:13px}
+.hint,#status {color:var(--secondary); font-size:13px}
 #error {color:var(--danger); font-size:14px; overflow-wrap:anywhere}
 #reload {border:1px solid var(--border); margin:8px 0}
-.limit {padding:12px 0; gap:10px; flex-wrap:wrap}
-.number {border:1px solid var(--border); border-radius:12px; padding:6px 12px; font-size:14px}
-.number:focus-within,.box:focus-within {border-color:var(--focus)}
-input {width:104px; outline:none!important; font-variant-numeric:tabular-nums}
-.track {height:5px; overflow:hidden; background:var(--subtle); border-radius:5px; display:flex}
-.track i {width:0; background:var(--text)}
-.totals {flex-wrap:wrap; margin-top:8px; gap:4px; font-variant-numeric:tabular-nums}
+.box:focus-within {border-color:var(--focus)}
 section {margin-top:26px}
 .bar {margin-bottom:10px; flex-wrap:wrap}
 .tabs {gap:2px; padding:3px; border-radius:999px; background:var(--subtle)}
@@ -117,7 +111,7 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
 <button id="reload" hidden>重新加载</button>
 <section aria-labelledby="important-label">
   <div class="bar">
-    <div><h2 id="important-label">重要记忆</h2><p class="hint">每次对话优先完整读取</p></div>
+    <div><h2 id="important-label">重要记忆</h2><p class="hint">每次发送消息时完整读取 · 助手修改需你确认</p></div>
     <div class="tabs" role="group" aria-label="重要记忆视图">
       <button aria-pressed="true" disabled>编辑</button><button aria-pressed="false" disabled>预览</button>
     </div>
@@ -130,7 +124,7 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
 </section>
 <section aria-labelledby="normal-label">
   <div class="bar">
-    <h2 id="normal-label">普通记忆</h2>
+    <div><h2 id="normal-label">普通记忆</h2><p class="hint">助手按需读取和维护</p></div>
     <div class="tabs" role="group" aria-label="普通记忆视图">
       <button aria-pressed="true" disabled>编辑</button><button aria-pressed="false" disabled>预览</button>
     </div>
@@ -140,12 +134,6 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
     <article class="preview" aria-label="普通记忆预览" tabindex="0" hidden></article>
     <div class="foot"><span>Markdown</span><span class="count"></span></div>
   </div>
-  <div class="limit">
-    <label for="carry">普通记忆每次自动携带</label>
-    <div class="number"><input id="carry" type="number" required min="0" max="2147483647" step="1" value="15000" disabled><small>字</small></div>
-  </div>
-  <div class="track" aria-hidden="true"><i id="normal-progress"></i></div>
-  <div class="totals"><span id="used"></span><span id="remaining">超出部分按需读取</span></div>
 </section>
 </main>
 <dialog id="hook-dialog" aria-labelledby="hook-title" aria-describedby="hook-message">
@@ -153,12 +141,11 @@ textarea::placeholder {color:var(--secondary); opacity:.88}
     <h2 id="hook-title">记忆钩子</h2>
     <button id="close-hooks" aria-label="关闭" autofocus>×</button>
   </div>
-  <p id="hook-message" role="status">正在检查两个记忆钩子…</p>
-  <div class="hook-row">SessionStart<span id="sessionStart">检测中</span></div>
+  <p id="hook-message" role="status">正在检查实时对话的记忆钩子…</p>
   <div class="hook-row">UserPromptSubmit<span id="userPromptSubmit">检测中</span></div>
   <ol>
     <li>打开 ChatGPT Desktop设置，选择「钩子」，找到 <code>codex_memory_augmentation</code>。</li>
-    <li>核对上面两项，启用并信任需要的钩子。返回此页重新检测，然后新建对话。</li>
+    <li>启用并信任该钩子，返回此页重新检测。</li>
   </ol>
   <p id="settings-error" role="alert" hidden></p>
   <div class="hook-actions">
@@ -224,7 +211,6 @@ async function tool(name, args = {}) {
   return payload;
 }
 
-const carry = element('carry');
 const fields = [...document.querySelectorAll('textarea')];
 const save = element('save');
 const reload = element('reload');
@@ -252,25 +238,19 @@ async function checkHooks(prompt = false) {
   } catch {
     result = {};
   }
-  const states = ['sessionStart','userPromptSubmit'].map(event => {
-    const state = Object.hasOwn(hookLabels, result[event]) ? result[event] : 'unknown';
-    const label = element(event);
-    label.textContent = hookLabels[state];
-    label.dataset.state = state === 'ready' || state === 'unknown' ? state : 'attention';
-    return state;
-  });
-  const ready = states.filter(state => state === 'ready').length;
-  const unknown = states.includes('unknown');
-  const missing = states.includes('missing');
-  const needsSetup = states.some(state => state !== 'ready' && state !== 'unknown');
-  hookButton.dataset.state = needsSetup ? 'attention' : unknown ? 'unknown' : 'ready';
-  hookButton.textContent = unknown ? '钩子待确认' : '钩子 ' + ready + '/2';
+  const event = 'userPromptSubmit';
+  const state = Object.hasOwn(hookLabels, result[event]) ? result[event] : 'unknown';
+  const needsSetup = state !== 'ready' && state !== 'unknown';
+  const label = element(event);
+  label.textContent = hookLabels[state];
+  hookButton.textContent = '钩子' + hookLabels[state];
+  hookButton.dataset.state = label.dataset.state = needsSetup ? 'attention' : state;
   hookButton.title = '查看钩子状态与开启方法';
   element('hook-title').textContent = needsSetup ? '开启记忆钩子' : '记忆钩子';
-  let message = '两个钩子均已启用并受信任。新会话会自动加载记忆。';
-  if (missing) message = '未找到全部记忆钩子。请先确认插件已启用，再检查钩子设置。';
-  else if (needsSetup) message = '记忆可以保存，但自动加载或更新可能受影响。请审核下列钩子。';
-  else if (unknown) message = '暂时无法确认钩子状态。请检查 ChatGPT Desktop设置，或稍后重新检测。';
+  let message = '钩子已启用并受信任。每次发送消息时都会读取最新的重要记忆。';
+  if (state === 'missing') message = '未找到记忆钩子。请确认插件已启用，再检查钩子设置。';
+  else if (needsSetup) message = '启用并信任钩子后，每次发送消息时会自动加载重要记忆。';
+  else if (state === 'unknown') message = '暂时无法确认钩子状态。请检查 ChatGPT Desktop 设置，或稍后重新检测。';
   element('hook-message').textContent = message;
   retry.textContent = '重新检测';
   retry.disabled = false;
@@ -324,22 +304,13 @@ function preview(target, text) {
 }
 
 function update() {
-  const limit = carry.validity.valid ? carry.valueAsNumber : 0;
   for (const field of fields) {
     const size = Array.from(field.value).length;
     field.parentElement.querySelector('.count').textContent = format(size) + ' 字';
-    if (field.id === 'normal') {
-      const taken = Math.min(size, limit);
-      const excess = size - taken;
-      element('normal-progress').style.width = (limit ? taken / limit * 100 : 0) + '%';
-      element('used').textContent = '自动携带 ' + format(taken) + ' / ' + format(limit) + ' 字';
-      element('remaining').textContent = excess ? format(excess) + ' 字按需读取' : '超出部分按需读取';
-    }
   }
-  const dirty = original && (original.carry !== carry.valueAsNumber || fields.some(f => f.value !== original[f.id]));
-  save.disabled = busy || !dirty || !carry.validity.valid;
+  const dirty = original && fields.some(f => f.value !== original[f.id]);
+  save.disabled = busy || !dirty;
   element('status').textContent = busy ? '保存中…' : dirty ? '未保存' : '已保存';
-  if (!carry.validity.valid) element('status').textContent = '请输入有效字数';
 }
 for (const field of fields) {
   const section = field.closest('section');
@@ -369,8 +340,7 @@ async function load() {
       field.value = original[field.id];
       if (field.hidden) preview(field.nextElementSibling,field.value);
     }
-    carry.value = original.carry;
-    document.querySelectorAll('textarea,input,.tabs button').forEach(el => el.disabled = false);
+    document.querySelectorAll('textarea,.tabs button').forEach(el => el.disabled = false);
     element('error').textContent = '';
     reload.hidden = true;
     update();
@@ -390,7 +360,7 @@ save.onclick = async () => {
   update();
   try {
     original = await tool('save_memory_documents', {
-      version:original.version, carry:carry.valueAsNumber,
+      version:original.version, carry:original.carry,
       important:element('important').value, normal:element('normal').value,
     });
   } catch (error) { failed(error); }

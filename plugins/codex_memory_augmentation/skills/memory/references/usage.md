@@ -26,16 +26,11 @@ py -3 scripts/memory.py forget <memory-id> --expected-revision 2
 
 ## 重要记忆和普通记忆
 
-对话开始时优先完整加载重要记忆。后续消息仅在记忆或携带量变化时重新加载。普通记忆默认自动携带前 15,000 字，超出部分按需读取。`carry` 仅控制普通记忆，设为 0 时普通记忆全部按需读取。旧版 `--must-respond` 和 `--no-must-respond` 仍可使用。
+每次提交消息时会完整加载最新的**重要记忆**。用户可在桌面记忆管理页手动编辑，也可明确要求助手修改并在 Codex 表单中确认。助手按需查询和维护普通记忆。下面的命令可查看两类记忆。
 
 ```powershell
-py -3 scripts/memory.py remember --key agent.style --title '回答风格' --content '先给结论，再简述原因' --category preference --important
 py -3 scripts/memory.py list --important
-py -3 scripts/memory.py update <memory-id> --expected-revision 1 --no-important
-py -3 scripts/memory.py update <memory-id> --expected-revision 2 --important
-py -3 scripts/memory.py carry
-py -3 scripts/memory.py carry 15000
-py -3 scripts/memory.py read normal --offset 15000 --limit 4000
+py -3 scripts/memory.py read normal --offset 0 --limit 4000
 py -3 scripts/memory.py read normal --query '开发环境'
 ```
 
@@ -49,4 +44,4 @@ py -3 scripts/memory.py import ./memory-export.json --dry-run
 py -3 scripts/memory.py import ./memory-export.json
 ```
 
-导出文件包含记忆原文，按敏感文件处理，完成迁移后自行删除。项目和目录规则由 Codex 根据适用的 `AGENTS.md` 读取，不写入本数据库。
+导出文件包含两类记忆原文，按敏感文件处理，完成迁移后自行删除。命令行导入会跳过重要记忆，恢复时可在桌面管理页手动粘贴对应内容。项目和目录规则由 Codex 根据适用的 `AGENTS.md` 读取。

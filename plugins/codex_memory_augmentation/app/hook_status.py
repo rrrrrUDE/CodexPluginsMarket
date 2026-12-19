@@ -9,7 +9,7 @@ from threading import Timer
 
 
 PLUGIN = 'codex_memory_augmentation'
-EVENTS = ('sessionStart', 'userPromptSubmit')
+EVENT = 'userPromptSubmit'
 SETTINGS_URL = 'codex://settings'
 
 
@@ -69,7 +69,7 @@ def hook_state(hook):
 
 
 def check_hooks():
-    unknown = dict.fromkeys(EVENTS, 'unknown')
+    unknown = {EVENT: 'unknown'}
     executable = codex_executable()
     if not executable:
         return unknown
@@ -80,12 +80,11 @@ def check_hooks():
     if not groups or not isinstance(groups[0].get('hooks'), list):
         return unknown
     group = groups[0]
-    states = dict.fromkeys(EVENTS, 'unknown' if group.get('errors') else 'missing')
+    states = {EVENT: 'unknown' if group.get('errors') else 'missing'}
     for hook in group['hooks']:
-        event = hook.get('eventName')
         plugin = (hook.get('pluginId') or '').partition('@')[0]
-        if event in EVENTS and hook.get('source') == 'plugin' and plugin == PLUGIN:
-            states[event] = hook_state(hook)
+        if hook.get('eventName') == EVENT and hook.get('source') == 'plugin' and plugin == PLUGIN:
+            states[EVENT] = hook_state(hook)
     return states
 
 

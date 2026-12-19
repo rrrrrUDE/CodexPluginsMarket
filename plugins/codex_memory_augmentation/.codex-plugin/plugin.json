@@ -15,7 +15,7 @@
     "logoDark": "./assets/logo-dark.png",
     "composerIcon": "./assets/icon.png",
     "composerIconDark": "./assets/icon-dark.png",
-    "longDescription": "用 Markdown 管理重要记忆和普通记忆。新会话优先完整加载重要记忆，普通记忆默认加载前 15,000 字，超出部分按需读取。",
+    "longDescription": "用 Markdown 管理重要记忆和普通记忆。重要记忆每次发送消息时自动加载，可手动编辑或在用户明确要求并确认后由助手修改。助手按需读取和维护普通记忆。",
     "capabilities": [
       "保存记忆",
       "检索记忆",

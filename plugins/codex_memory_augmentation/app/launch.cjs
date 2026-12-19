@@ -6,7 +6,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 
 const event = process.argv.at(-1);
-const isHook = ['SessionStart', 'UserPromptSubmit'].includes(event);
+const isHook = event === 'UserPromptSubmit';
 // Keep the host's launch path before changing cwd or resolving any junction.
 const launcherPath = require.main === module ? path.resolve(process.argv[1]) : __filename;
 const pluginEntry = lstatSync(launcherPath, {throwIfNoEntry: false})?.isSymbolicLink()
