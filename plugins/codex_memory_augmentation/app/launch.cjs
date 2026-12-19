@@ -1,20 +1,28 @@
 'use strict';
 const {spawn, spawnSync} = require('node:child_process');
+const {existsSync, lstatSync} = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 
 const event = process.argv.at(-1);
 const isHook = ['SessionStart', 'UserPromptSubmit'].includes(event);
+// Keep the host's launch path before changing cwd or resolving any junction.
+const launcherPath = require.main === module ? path.resolve(process.argv[1]) : __filename;
+const pluginEntry = lstatSync(launcherPath, {throwIfNoEntry: false})?.isSymbolicLink()
+  ? __filename : launcherPath;
+const pluginRoot = path.resolve(path.dirname(pluginEntry), '..');
 const message = '未检测到可用的 Python 3.10 或更高版本，已取消本次记忆操作。请从 https://www.python.org/downloads/ 安装 Python，加入 PATH 后重新打开 Codex。';
 
 function findPython() {
   const candidates = process.platform === 'win32'
     ? [['py', '-3'], ['python'], ['python3']] : [['python3'], ['python']];
   for (const [command, ...args] of candidates) {
-    const probe = spawnSync(command, [...args, '-I', '-B', '-c',
-      'import sys, sqlite3; sys.exit(sys.version_info < (3, 10))'],
-      {stdio: 'ignore', windowsHide: true, timeout: 1200});
-    if (probe.status === 0) return {command, args};
+    const probe = spawnSync(command, [...args, '-I', '-B', '-X', 'utf8', '-c',
+      'import sys, sqlite3; print(sys.executable); sys.exit(sys.version_info < (3, 10))'],
+      {stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', windowsHide: true, timeout: 1200});
+    const executable = probe.stdout?.trim();
+    if (probe.status === 0 && executable && path.isAbsolute(executable)) return executable;
   }
 }
 
@@ -57,16 +65,60 @@ function unavailable() {
   });
 }
 
+// Windows blocks renaming the plugin cache while any process uses it as its cwd.
+// Both Python entry points are absolute paths.
+if (process.platform === 'win32') process.chdir(os.homedir());
+
 const python = findPython();
 if (!python) {
   unavailable();
 } else {
   const script = isHook
-    ? [path.resolve(__dirname, '../hooks/memory_hook.py'), '--event', event]
-    : [path.join(__dirname, 'server.py')];
-  const child = spawn(python.command, [...python.args, '-B', '-X', 'utf8', ...script],
-                      {stdio:'inherit', windowsHide:true});
-  child.on('error', unavailable);
-  child.on('exit', code => { process.exitCode = code ?? 1; });
-  process.on('SIGTERM', () => child.kill());
+    ? [path.join(pluginRoot, 'hooks', 'memory_hook.py'), '--event', event]
+    : [path.join(pluginRoot, 'app', 'server.py')];
+  const child = spawn(python, ['-B', '-X', 'utf8', ...script],
+                      {stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true});
+  let shutdownDeadline;
+
+  function shutdown() {
+    clearInterval(cacheCheck);
+    process.stdin.unpipe(child.stdin);
+    process.stdin.pause();
+    child.stdin.end();
+    shutdownDeadline ??= setTimeout(() => child.kill('SIGKILL'), 8000);
+  }
+
+  // If removal happens before the host closes MCP stdio, release the worker as
+  // soon as Codex detaches the cache. Polling leaves no open directory handle.
+  const cacheCheck = isHook ? undefined : setInterval(() => {
+    if (!existsSync(launcherPath)) shutdown();
+  }, 500);
+  cacheCheck?.unref();
+
+  // Only the launcher holds the writer end. If the host closes stdin or kills
+  // the launcher, Python sees EOF even when the host still has its pipe open.
+  child.stdin.on('error', error => {
+    if (error.code !== 'EPIPE' && error.code !== 'ERR_STREAM_DESTROYED' && error.code !== 'ECONNRESET') {
+      shutdown();
+    }
+  });
+  process.stdin.on('error', shutdown);
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+  child.once('error', () => {
+    clearInterval(cacheCheck);
+    process.stdin.unpipe(child.stdin);
+    if (!shutdownDeadline) unavailable();
+  });
+  child.once('exit', (code, signal) => {
+    clearInterval(cacheCheck);
+    clearTimeout(shutdownDeadline);
+    process.stdin.unpipe(child.stdin);
+    process.stdin.pause();
+    process.stdin.removeListener('error', shutdown);
+    process.removeListener('SIGTERM', shutdown);
+    process.removeListener('SIGINT', shutdown);
+    process.exitCode = code ?? (shutdownDeadline && signal === 'SIGKILL' ? 0 : 1);
+  });
+  process.stdin.pipe(child.stdin);
 }

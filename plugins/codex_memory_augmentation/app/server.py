@@ -8,7 +8,10 @@ import sqlite3
 import sys
 import hook_status
 
-ROOT = Path(__file__).resolve().parents[1]
+entrypoint = Path(__file__).absolute()
+if entrypoint.is_symlink():
+    entrypoint = entrypoint.resolve()
+ROOT = entrypoint.parents[1]
 sys.path.insert(0, str(ROOT / 'skills/memory/scripts'))
 import memory
 

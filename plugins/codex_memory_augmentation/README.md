@@ -1,6 +1,6 @@
 # Memory Augmentation for ChatGPT Desktop/Codex
 
-## 使用记忆
+## 使用记忆增强 for ChatGPT Desktop/Codex
 
 从 Codex 侧栏打开「记忆」。在两个 Markdown 输入框中分别编辑或预览，点击「保存」或按 Ctrl+S（macOS 用 ⌘S）一次保存两栏和携带量。
 
