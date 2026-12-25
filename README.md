@@ -25,14 +25,14 @@
 
 ## Codex CLI
 
-1.在 Powershell 执行：
-```sh
+1.在 Powershell（Windows）/ Bash（Linux / MacOS） 执行：
+```bash
 codex plugin marketplace add https://github.com/rrrrrUDE/CodexPluginsMarket.git
 ```
- （建议使用 Powershell 7）
+ （Windows用户建议使用 Powershell 7）
  
 2.输入
-```sh
+```bash
 codex plugin add {plugin_name}@rrrrrude-plugins-market
 ```
  并执行（{plugin_name}为插件的实际 name 而非 displayName）
