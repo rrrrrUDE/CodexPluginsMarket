@@ -34,9 +34,28 @@ function unavailable() {
   }
   const uri = 'ui://codex-memory/install.html';
   const resource = {uri, name:'安装 Python', mimeType:'text/html;profile=mcp-app'};
-  const text = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
-    '<style>:root{color-scheme:light dark}body{font:15px/1.7 system-ui;margin:32px;overflow-wrap:anywhere}</style>' +
-    '<h2>需要安装 Python</h2><p role="alert">' + message + '</p></html>';
+  const text = `<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<style>:root{color-scheme:light dark}body{font:15px/1.7 system-ui;margin:32px;overflow-wrap:anywhere}</style>
+<h2>需要安装 Python</h2><p role="alert">${message}</p>
+<script>
+if (window.parent !== window) {
+  const post = message => window.parent.postMessage({jsonrpc:'2.0', ...message}, '*');
+  window.addEventListener('message', event => {
+    const message = event.data;
+    if (event.source !== window.parent || message?.jsonrpc !== '2.0') return;
+    if (message.method === 'ping' || message.method === 'ui/resource-teardown') {
+      if (message.id !== undefined) post({id:message.id, result:{}});
+    } else if (message.id === 1 && message.result) {
+      post({method:'ui/notifications/initialized'});
+    }
+  });
+  post({id:1, method:'ui/initialize', params:{
+    protocolVersion:'2026-01-26',
+    appInfo:{name:'记忆', version:'1.0.0'},
+    appCapabilities:{availableDisplayModes:['inline','fullscreen']},
+  }});
+}
+</script></html>`;
   const tool = {
     name:'open_memory_manager', title:'记忆', description:message,
     inputSchema:{type:'object', properties:{}},
