@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "codex_auto_mode": {
+      "command": "node",
+      "args": [
+        "app/task-manager.cjs"
+      ],
+      "cwd": "./",
+      "required": false
+    }
+  }
+}
