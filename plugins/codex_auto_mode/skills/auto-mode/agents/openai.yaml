@@ -1,0 +1,3 @@
+interface:
+  display_name: "Auto mode"
+  short_description: "显示后台任务、日志与钩子状态"

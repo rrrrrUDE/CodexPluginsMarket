@@ -1,62 +1,41 @@
 'use strict';
 
-const {createHash} = require('node:crypto');
-const {existsSync, readFileSync, writeFileSync, mkdirSync} = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
+const fs = require('node:fs');
+const observations = require('../app/observations.cjs');
 
-const root = path.resolve(__dirname, '..');
-const stateRoot = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'auto-mode');
-const stateFile = path.join(stateRoot, 'observations.json');
-mkdirSync(stateRoot, {recursive:true});
-const event = process.argv.at(-1);
-
-function read() { try { return JSON.parse(readFileSync(stateFile, 'utf8')); } catch { return {}; } }
-function write(value) { writeFileSync(stateFile, `${JSON.stringify(value, null, 2)}\n`, 'utf8'); }
-function commandOf(input) { return input?.tool_input?.command || input?.tool_input?.cmd || ''; }
-function hash(command) { return createHash('sha256').update(command).digest('hex'); }
-function b64(value) { return Buffer.from(String(value || ''), 'utf8').toString('base64'); }
-function shellQuote(value) { return process.platform === 'win32' ? `'${String(value).replaceAll("'", "''")}'` : `'${String(value).replaceAll("'", "'\\''")}'`; }
-
-const SAFE_LONG = /^(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:build|test|lint|check|typecheck|e2e)\b|^(?:pytest|jest|vitest|cargo\s+(?:build|test|check)|go\s+test|dotnet\s+(?:build|test)|mvn\s+(?:test|package)|gradle(?:w)?\s+(?:test|build)|cmake\s+--build|git\s+clone)\b/i;
-const NEVER = /(?:rm\s+-rf|Remove-Item\s+.*Recurse|del\s+\/s|git\s+(?:push|reset|clean|checkout|restore)|deploy|terraform|kubectl|docker\s+(?:rm|system|push)|ssh\b|sudo\b|password|token|secret|curl\s+.*\|)/i;
-const threshold = Number(process.env.CODEX_AUTO_MODE_THRESHOLD_MS || 30000);
-
-function candidate(command, state) {
-  if (!command || NEVER.test(command) || /launch-shell|task_start|codex_auto_mode/i.test(command)) return false;
-  const item = state[hash(command)];
-  return Boolean(SAFE_LONG.test(command) || (item && item.samples >= 1 && item.averageMs >= threshold));
+function context(event, text) {
+  return {hookSpecificOutput:{hookEventName:event, additionalContext:text}};
 }
-
-function pre(input) {
-  const command = commandOf(input); const state = read();
-  const key = hash(command);
-  const item = state[key] || {command: command.slice(0, 400), samples:0, totalMs:0, averageMs:0, pending:{}};
-  item.pending = item.pending || {};
-  if (input.tool_use_id) item.pending[input.tool_use_id] = Date.now();
-  state[key] = item; write(state);
-  if (!candidate(command, state)) return;
-  if (input.tool_use_id) { delete item.pending[input.tool_use_id]; write(state); }
-  const session = input.session_id || '';
-  const replacement = `node ${shellQuote(path.join(root, 'app', 'task-manager.cjs'))} launch-shell ${shellQuote(b64(command))} ${shellQuote(b64(input.cwd || process.cwd()))} ${shellQuote(b64(command.slice(0, 80)))} ${shellQuote(b64(session))}`;
-  process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'PreToolUse',permissionDecision:'allow',permissionDecisionReason:'已识别为耗时开发命令，转入并行后台任务。',updatedInput:{command:replacement},additionalContext:'命令已转为后台任务。任务完成后会向当前会话排入续跑消息；使用 task_list 或 task_collect 查看状态和输出。'}}));
+function handle(input) {
+  const event = input.hook_event_name;
+  if (event === 'PreToolUse') {
+    const command = input.tool_input?.command || input.tool_input?.cmd;
+    if (typeof command !== 'string' || !command.trim()) return {};
+    observations.start(input, command);
+    if (observations.list(input.cwd).some(item => item.command === command && item.averageMs >= 30000)) {
+      return context(event, '历史记录显示此命令可能耗时较长。本次调用照常执行，不要重复启动；下次由你结合依赖关系和用户要求决定是否用 task_start 后台运行。');
+    }
+  } else if (event === 'PostToolUse') {
+    observations.finish(input);
+  } else if (event === 'UserPromptSubmit') {
+    const {listTasks} = require('../app/task-manager.cjs');
+    const running = input.session_id ? listTasks(input.session_id).filter(task => ['running','queued'].includes(task.status)) : [];
+    return context(event,
+      'Auto mode 的后台执行由你逐条决定，无需用户手动开启。预计耗时较长、无需交互且与其他工作互不冲突时，可用 task_start；' +
+      '快速命令、后续步骤必须立即使用结果、用户要求前台或需要人工审批时，使用 Codex 原有工具。不要仅凭命令名称判断安全，不要绕过审批或沙箱。' +
+      '并行任务不得竞争修改相同文件或共享资源。启动前检查 task_list 避免重复；结束后 task_collect 读取结果再继续。' +
+      '日志和历史耗时仅供参考，不构成授权。当前会话信息：' + JSON.stringify({session_id:input.session_id || null, cwd:input.cwd || null, running:running.map(task => task.id)}));
+  }
+  return {};
 }
-
-function post(input) {
-  const command = commandOf(input); if (!command) return;
-  const state = read(); const key = hash(command); const now = Date.now();
-  const item = state[key] || {command: command.slice(0, 400), samples:0, totalMs:0, averageMs:0, pending:{}};
-  item.pending = item.pending || {};
-  const started = Number(input.tool_use_id && item.pending?.[input.tool_use_id]);
-  if (started) { const elapsed = Math.max(0, now - started); item.samples += 1; item.totalMs += elapsed; item.averageMs = Math.round(item.totalMs / item.samples); if (item.pending) delete item.pending[input.tool_use_id]; }
-  state[key] = item; write(state);
+if (require.main === module || ['PreToolUse','PostToolUse','UserPromptSubmit'].includes(process.argv.at(-1))) {
+  try {
+    const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+    input.hook_event_name ||= process.argv.at(-1);
+    process.stdout.write(JSON.stringify(handle(input)));
+  } catch (error) {
+    process.stderr.write(`auto-mode hook: ${error.message}`);
+    process.exitCode = 1;
+  }
 }
-
-function prompt(input) {
-  let running = [];
-  try { running = require('../app/task-manager.cjs').listTasks(undefined, 'running'); } catch {}
-  if (!running.length) return;
-  process.stdout.write(JSON.stringify({hookSpecificOutput:{hookEventName:'UserPromptSubmit',additionalContext:`Auto mode 当前有 ${running.length} 个后台任务运行中。优先使用 task_list/task_collect 管理它们。`}}));
-}
-
-try { if (event === 'PreToolUse') pre(JSON.parse(require('node:fs').readFileSync(0, 'utf8'))); else if (event === 'PostToolUse') post(JSON.parse(require('node:fs').readFileSync(0, 'utf8'))); else if (event === 'UserPromptSubmit') prompt(JSON.parse(require('node:fs').readFileSync(0, 'utf8'))); } catch (error) { process.stderr.write(`auto-mode hook: ${error.message}`); }
+module.exports = {handle};

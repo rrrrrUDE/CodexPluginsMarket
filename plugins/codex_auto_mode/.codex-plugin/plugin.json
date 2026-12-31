@@ -1,7 +1,7 @@
 {
   "name": "codex_auto_mode",
   "version": "1.0.0",
-  "description": "模拟 Claude Code Auto mode：并行管理后台任务，识别耗时命令，并在任务完成后续跑原会话。",
+  "description": "由 AI 决定何时启用并行后台任务，参考历史耗时并在完成后续跑；通过原生命令查看任务、日志和钩子状态。",
   "skills": "./skills/",
   "interface": {
     "displayName": "Auto mode for Codex",
@@ -11,7 +11,7 @@
       "查看当前后台任务及其输出。",
       "识别耗时命令并在完成后自动续跑。"
     ],
-    "longDescription": "为 Codex 提供轻量的 Auto mode：后台运行长任务、并行查看和取消任务、记录命令耗时，并在后台任务完成后向原会话排入续跑消息。",
+    "longDescription": "由 AI 按耗时、依赖与交互需求逐条选择前台或后台执行。支持并行任务、输出收集、完成后续跑，以及钩子状态检测和审核指引。",
     "capabilities": [
       "并行后台任务",
       "耗时命令识别",
