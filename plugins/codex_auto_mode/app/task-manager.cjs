@@ -2,7 +2,7 @@
 
 const {spawn} = require('node:child_process');
 const {randomUUID} = require('node:crypto');
-const {mkdirSync, readFileSync, writeFileSync} = require('node:fs');
+const {existsSync, mkdirSync, readFileSync, writeFileSync} = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
@@ -54,7 +54,7 @@ function startTask({command, cwd, label, sessionId, autoResume = true, timeoutMs
     autoResume: Boolean(autoResume), timeoutMs: timeoutMs == null ? null : Number(timeoutMs), status: 'queued',
     startedAt: new Date().toISOString(), outputFile};
   writeJson(fileFor(id), task);
-  const watcher = spawn(process.execPath, [__filename, 'watch-task', id], {detached:true, windowsHide:true, stdio:'ignore'});
+  const watcher = spawn(process.execPath, [__filename, 'watch-task', id], {cwd:os.homedir(), detached:true, windowsHide:true, stdio:'ignore'});
   watcher.unref();
   task.status = 'running';
   return summarize(task);
@@ -123,8 +123,16 @@ function call(name, args) {
   throw new Error(`Unknown tool: ${name}`);
 }
 
-function serve() {
+function serve(entrypoint) {
   const rl = readline.createInterface({input:process.stdin});
+  const cacheWatch = setInterval(() => {
+    if (!existsSync(entrypoint)) {
+      rl.close();
+      process.stdin.pause();
+    }
+  }, 500);
+  cacheWatch.unref();
+  rl.once('close', () => clearInterval(cacheWatch));
   rl.on('line', line => {
     let request; try { request = JSON.parse(line); } catch { return; }
     if (request.id === undefined) return;
@@ -141,12 +149,15 @@ function serve() {
 }
 
 if (require.main === module) {
+  const entrypoint = path.resolve(process.argv[1]);
+  // Windows cannot detach the cache while a process uses it as its cwd.
+  process.chdir(os.homedir());
   if (process.argv[2] === 'watch-task') {
     watchTask(process.argv[3]);
   } else if (process.argv[2] === 'launch-shell') {
     const task = startTask({command:decode(process.argv[3]),cwd:decode(process.argv[4]),label:decode(process.argv[5]) || '自动后台任务',sessionId:decode(process.argv[6]),autoResume:true});
     process.stdout.write(`${JSON.stringify({task})}\n`);
-  } else serve();
+  } else serve(entrypoint);
 }
 
 module.exports = {startTask, listTasks, collectTask, waitTask, cancelTask, OBSERVATIONS};
