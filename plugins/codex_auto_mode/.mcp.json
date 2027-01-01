@@ -6,6 +6,11 @@
         "app/task-manager.cjs"
       ],
       "cwd": "./",
+      "env_vars": [
+        "CODEX_HOME",
+        "CODEX_BIN",
+        "CODEX_APP_RUNTIME_CLI_PATH"
+      ],
       "required": false
     }
   }

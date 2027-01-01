@@ -191,6 +191,7 @@ async function waitTask(id,timeoutMs=60000) {
 function tools() {
   const string={type:'string'};
   return [
+    ...require('./dashboard.cjs').TOOLS,
     {name:'task_start',title:'启动后台任务',description:'由模型判断适合时启动独立、非交互且已获授权的后台命令。返回任务 ID，不代表执行或验证成功；需要审批的操作使用宿主原生工具。',inputSchema:{type:'object',required:['command'],properties:{command:string,cwd:string,label:string,session_id:string,auto_resume:{type:'boolean'},timeout_ms:{type:'number',minimum:0,maximum:2147483647}}}},
     {name:'task_list',title:'列出后台任务',description:'列出任务的状态、所属对话、结果读取和通知状态。',inputSchema:{type:'object',properties:{session_id:string,status:string}}},
     {name:'task_status',title:'查看任务状态',description:'查看执行和通知状态；执行完成不等于模型已验证结果。',inputSchema:{type:'object',required:['task_id'],properties:{task_id:string}}},
@@ -201,6 +202,7 @@ function tools() {
   ];
 }
 function call(name,args) {
+  if(require('./dashboard.cjs').TOOLS.some(tool=>tool.name===name)) return require('./dashboard.cjs').call(name,args,module.exports);
   if(name==='task_start') return startTask({command:args.command,cwd:args.cwd,label:args.label,sessionId:args.session_id,autoResume:args.auto_resume===undefined?true:args.auto_resume,timeoutMs:args.timeout_ms===undefined?null:args.timeout_ms});
   if(name==='task_list') return listTasks(args.session_id,args.status);
   if(name==='task_status') return summarize(readTask(args.task_id));
@@ -219,8 +221,11 @@ function serve(entrypoint) {
     if(request.id===undefined)return;
     let result;
     try {
-      if(request.method==='initialize') result={protocolVersion:request.params?.protocolVersion,capabilities:{tools:{}},serverInfo:{name:'codex_auto_mode',version:'1.0.0'},instructions:'模型负责选择后台执行、分析依赖与验证结果；插件负责进程、日志和向所属对话投递通知。不要用后台任务绕过宿主审批。'};
+      if(request.method==='initialize') result={protocolVersion:request.params?.protocolVersion,capabilities:{tools:{},resources:{}},serverInfo:{name:'codex_auto_mode',version:'1.0.0'},instructions:'模型负责选择后台执行、分析依赖与验证结果；插件负责进程、日志和向所属对话投递通知。不要用后台任务绕过宿主审批。'};
       else if(request.method==='tools/list')result={tools:tools()};
+      else if(request.method==='resources/list')result={resources:[require('./dashboard.cjs').RESOURCE]};
+      else if(request.method==='resources/templates/list')result={resourceTemplates:[]};
+      else if(request.method==='resources/read')result=require('./dashboard.cjs').readResource(request.params?.uri);
       else if(request.method==='tools/call'){
         try {
           const data=await call(request.params?.name,request.params?.arguments||{});

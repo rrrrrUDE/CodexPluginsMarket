@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto mode</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf9f6,#171818);--panel:light-dark(#fff,#222323);--text:light-dark(#252720,#eeefe9);--muted:light-dark(#686d64,#a3a79e);--line:light-dark(#e4e5dc,#353831);--accent:light-dark(#965b00,#f4bf62);--soft:light-dark(#fff2d7,#362d1d);--danger:light-dark(#a42525,#f79a93)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:28px 24px 50px}header{display:flex;align-items:center;gap:13px;margin-bottom:24px}.logo{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--accent);border-radius:13px;color:var(--accent);background:var(--soft);font-size:24px}h1{font-size:22px;letter-spacing:-.6px;margin:0}p{margin:4px 0;color:var(--muted)}header .actions{margin-left:auto}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--panel)}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{color:var(--accent);background:var(--soft);border-color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap}nav{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:12px}nav button{background:transparent;border-color:transparent}nav button[aria-pressed=true]{background:var(--soft);color:var(--accent)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.stat,.card,.compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.stat strong{display:block;font-size:25px;font-weight:550}.muted,.meta{color:var(--muted);font-size:12px}.target{border-left:3px solid var(--accent);padding:9px 12px;background:var(--soft);margin-bottom:18px;overflow-wrap:anywhere}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}input[type=search]{flex:1;min-width:140px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.card{margin:10px 0;overflow-wrap:anywhere}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.card h3{font-size:14px;margin:0 0 5px}.badge{font-size:11px;color:var(--accent);background:var(--soft);padding:3px 8px;border-radius:20px;white-space:nowrap}.card .actions{margin-top:12px}.card.selected{border-color:var(--accent)}.empty{padding:45px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);padding:12px;max-height:320px;overflow:auto;font:12px/1.65 ui-monospace,monospace}.compose{margin-top:24px}textarea{width:100%;resize:vertical;min-height:80px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:6px;margin:6px 0 12px}.error{color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere}dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:480px;padding:24px}dialog::backdrop{background:#0008}[hidden]{display:none!important}@media(max-width:480px){main{padding:20px 14px}header{flex-wrap:wrap}header .actions{margin-left:0}.stats{gap:8px}.stat{padding:12px}}
+</style>
+</head>
+<body><main>
+<header><div class="logo" aria-hidden="true">ϟ</div><div><h1>Auto mode</h1><p>让 AI 安排工作，让进度清晰可见。</p></div><div class="actions"><button id="hooks">钩子设置</button><button id="refresh">刷新</button></div></header>
+<div class="stats"><div class="stat"><span class="muted">进行中</span><strong id="active">—</strong></div><div class="stat"><span class="muted">待读取</span><strong id="unread">—</strong></div><div class="stat"><span class="muted">任务总数</span><strong id="total">—</strong></div></div>
+<nav aria-label="功能"><button data-tab="tasks" aria-pressed="true">后台任务</button><button data-tab="threads" aria-pressed="false">选择对话</button><button data-tab="timings" aria-pressed="false">耗时记录</button></nav>
+<div class="target"><span id="target">当前对话 · 下方请求将发送到当前打开的聊天</span> <button id="clear" hidden>清除选择</button></div>
+<p id="error" class="error" role="alert"></p><p id="status" class="muted" role="status" aria-live="polite">正在连接…</p>
+<div class="toolbar"><input id="search" type="search" placeholder="搜索任务、命令或项目" aria-label="搜索"><label id="archive-label" hidden><input id="archive" type="checkbox"> 已归档</label></div>
+<section id="list" aria-label="结果"></section><button id="more" hidden>加载更多对话</button>
+<section class="compose"><strong>交给 AI 安排</strong><p class="muted">描述目标，由 AI 判断依赖、执行方式与审批。选择其他对话只指定任务归属，不会切换或唤醒它。</p><textarea id="goal" placeholder="例如：检查构建问题，把可独立进行的耗时步骤放到后台。" aria-label="任务目标"></textarea><div class="actions"><button id="send" class="primary" disabled>发送到当前对话</button><button id="copy" disabled>复制请求</button></div></section>
+<dialog id="hook-dialog"><h2>审核 Auto mode 钩子</h2><p>在 Codex 中输入 <code>/hooks</code>，找到 <code>codex_auto_mode</code>，按宿主提示启用并信任钩子。</p><p>钩子用于记录耗时与提示未完成任务，不批准或改写命令。</p><button id="close-hooks">知道了</button></dialog>
+</main><script>
+'use strict';
+const el = id => document.getElementById(id);
+const pending = new Map();
+const activeStates = new Set(['queued','running','cancelling']);
+const labels = {queued:'排队中',running:'运行中',cancelling:'停止中',completed:'已完成',failed:'失败',cancelled:'已取消',timed_out:'已超时',interrupted:'已中断'};
+let serial = 0, tab = 'tasks', overview = {tasks:[],observations:[]}, threads = [], cursor = null, selected = null, ready = false, busy = false, generation = 0;
+const post = message => window.parent.postMessage({jsonrpc:'2.0',...message},'*');
+function request(method,params){return new Promise((resolve,reject)=>{const id=++serial;const timeout=setTimeout(()=>{pending.delete(id);reject(new Error('请求超时，请刷新后重试。'));},60000);pending.set(id,{resolve,reject,timeout});post({id,method,params});});}
+function theme(context){if(['light','dark'].includes(context?.theme))document.documentElement.style.colorScheme=context.theme;}
+window.addEventListener('message',event=>{
+  const message=event.data;
+  if(event.source!==window.parent||message?.jsonrpc!=='2.0')return;
+  if(message.method==='ui/notifications/host-context-changed')theme(message.params);
+  if(message.method==='ping'||message.method==='ui/resource-teardown'){
+    if(message.id!==undefined)post({id:message.id,result:{}});
+    if(message.method==='ui/resource-teardown'){ready=false;for(const item of pending.values()){clearTimeout(item.timeout);item.reject(new Error('页面已关闭。'));}pending.clear();}
+    return;
+  }
+  const item=pending.get(message.id);if(!item)return;clearTimeout(item.timeout);pending.delete(message.id);
+  if(message.error)item.reject(new Error(message.error.message||'请求失败。'));else item.resolve(message.result);
+});
+async function tool(name,args={}){const result=await request('tools/call',{name,arguments:args});if(result?.isError)throw new Error(result.content?.find(item=>item.type==='text')?.text||'操作失败。');if(!result?.structuredContent)throw new Error('服务返回的数据无效。');return result.structuredContent;}
+function node(tag,text,className){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(className)item.className=className;return item;}
+function action(parent,label,handler){const button=node('button',label);button.onclick=()=>perform(async()=>{button.disabled=true;try{await handler();}finally{button.disabled=false;}});parent.append(button);return button;}
+async function perform(fn){el('error').textContent='';try{await fn();}catch(error){el('error').textContent=error.message;}}
+function render(){
+  const tasks=overview.tasks.filter(task=>!selected||task.sessionId===selected.id);
+  el('active').textContent=tasks.filter(task=>activeStates.has(task.status)).length;
+  el('unread').textContent=tasks.filter(task=>!activeStates.has(task.status)&&!task.collected).length;
+  el('total').textContent=tasks.length;
+  el('target').textContent=selected?`${selected.name} · ${selected.project} · ${selected.id}`:'当前对话 · 下方请求将发送到当前打开的聊天';el('clear').hidden=!selected;
+  document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
+  el('archive-label').hidden=tab!=='threads';el('more').hidden=tab!=='threads'||!cursor;
+  const list=el('list');list.replaceChildren();const query=el('search').value.trim().toLocaleLowerCase();
+  const rows=(tab==='tasks'?tasks:tab==='threads'?threads:overview.observations.filter(item=>!selected||item.cwd===selected.cwd)).filter(item=>JSON.stringify(item).toLocaleLowerCase().includes(query));
+  if(!rows.length)list.append(node('div',query?'没有匹配的结果。':tab==='threads'?'尚未加载到对话。':tab==='timings'?'暂无耗时记录，启用钩子后会逐步积累。':'暂无后台任务。先描述目标，让 AI 安排执行。','empty'));
+  for(const item of rows){
+    const card=node('article',undefined,'card'+(tab==='threads'&&selected?.id===item.id?' selected':''));const head=node('div',undefined,'card-head');card.append(head);
+    if(tab==='tasks'){
+      head.append(node('h3',item.label),node('span',labels[item.status]||item.status,'badge'));
+      card.append(node('div',item.command,'meta'),node('div',item.cwd,'meta'),node('div',`对话 ${item.sessionId||'未关联'} · 退出码 ${item.exitCode??'—'} · 通知 ${item.notification.status} · ${item.collected?'已读取':'未读取'}`,'meta'));
+      if(item.error)card.append(node('p',item.error,'error'));if(item.notification.error)card.append(node('p',item.notification.error,'error'));
+      const actions=node('div',undefined,'actions');card.append(actions);
+      action(actions,'查看日志',async()=>{const result=await tool('auto_mode_task',{task_id:item.id,session_id:item.sessionId||'',action:'logs'});let log=card.querySelector('pre');if(!log){log=node('pre');card.append(log);}log.textContent=(result.outputTruncated?'[仅显示日志尾部]\n':'')+(result.output||'暂无输出。');});
+      if(activeStates.has(item.status))action(actions,'取消任务',async()=>{if(!window.confirm('确认停止此后台任务及其子进程？'))return;await tool('auto_mode_task',{task_id:item.id,session_id:item.sessionId||'',action:'cancel'});await load();});
+    }else if(tab==='threads'){
+      head.append(node('h3',item.name),node('span',item.backgroundTasks?`${item.backgroundTasks} 个后台任务`:'运行状态未知','badge'));
+      card.append(node('div',item.project,'meta'),node('div',item.id,'meta'));const actions=node('div',undefined,'actions');card.append(actions);action(actions,selected?.id===item.id?'已选择':'选择对话',()=>{selected=item;render();});
+    }else{
+      head.append(node('h3',item.command),node('span',`${(item.averageMs/1000).toFixed(1)} 秒`,'badge'));card.append(node('div',`${item.samples} 次采样 · ${item.cwd}`,'meta'));
+    }
+    list.append(card);
+  }
+}
+async function load(more=false){
+  if(busy)return;busy=true;const current=++generation;el('refresh').disabled=true;el('more').disabled=true;el('status').textContent='正在读取…';
+  try{
+    overview=await tool('auto_mode_overview');
+    if(tab==='threads'){
+      const page=await tool('auto_mode_threads',{archived:el('archive').checked,...(more&&cursor?{cursor}:{})});
+      if(current!==generation)return;
+      threads=more?[...new Map([...threads,...page.items].map(item=>[item.id,item])).values()]:page.items;
+      if(more&&page.nextCursor===cursor)throw new Error('分页未前进，请刷新重试。');cursor=page.nextCursor;
+    }
+    render();el('status').textContent=tab==='threads'?'仅列出本机对话；“后台任务”来自插件记录，不代表桌面 AI 正在运行。':`已更新 ${new Date().toLocaleTimeString()} · 手动刷新查看最新进度`;
+  }finally{busy=false;el('refresh').disabled=false;el('more').disabled=false;}
+}
+document.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>perform(async()=>{if(busy)return;tab=button.dataset.tab;el('search').value='';render();await load();}));
+el('refresh').onclick=()=>perform(()=>load());el('more').onclick=()=>perform(()=>load(true));el('archive').onchange=()=>perform(()=>load());el('search').oninput=render;el('clear').onclick=()=>{selected=null;render();};
+el('hooks').onclick=()=>el('hook-dialog').showModal();el('close-hooks').onclick=()=>el('hook-dialog').close();
+function prompt(){const goal=el('goal').value.trim();if(!goal)throw new Error('请先描述任务目标。');return '使用 Auto mode 处理以下目标，由你判断依赖和是否后台执行，遵守宿主审批，开始前检查已有任务，结束后读取结果并验证。\n'+(selected?'指定本机任务归属（执行前刷新并核实对话元数据，不自动向该对话发消息）：'+JSON.stringify(selected)+'\n':'任务归属当前对话。\n')+'用户目标：\n'+goal;}
+el('goal').oninput=()=>{el('send').disabled=!ready||!el('goal').value.trim();el('copy').disabled=!el('goal').value.trim();};
+el('send').onclick=()=>perform(async()=>{el('send').disabled=true;try{const answer=await request('ui/message',{role:'user',content:[{type:'text',text:prompt()}]});if(answer?.isError)throw new Error('宿主未发送请求，请复制后手动发送。');el('goal').value='';el('copy').disabled=true;el('status').textContent='已发送到当前对话。';}finally{el('send').disabled=!ready||!el('goal').value.trim();}});
+el('copy').onclick=()=>perform(async()=>{await navigator.clipboard.writeText(prompt());el('status').textContent='请求已复制，可手动粘贴到目标对话。';});
+perform(async()=>{if(window.parent===window)throw new Error('请从 Codex 侧边栏打开 Auto mode。');const result=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Auto mode',version:'1.0.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});theme(result.hostContext);post({method:'ui/notifications/initialized'});ready=true;el('goal').oninput();const observer=new ResizeObserver(()=>post({method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}}));observer.observe(document.querySelector('main'));await load();});
+</script></body></html>
