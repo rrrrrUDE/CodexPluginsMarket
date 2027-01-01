@@ -4,30 +4,143 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yoru · 夜航</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#faf9f6,#171818);--panel:light-dark(#fff,#222323);--text:light-dark(#252720,#eeefe9);--muted:light-dark(#686d64,#a3a79e);--line:light-dark(#e4e5dc,#353831);--accent:light-dark(#6b58b5,#c8b5fa);--soft:light-dark(#f0ebfc,#2e263d);--danger:light-dark(#a42525,#f79a93)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,sans-serif}main{max-width:980px;margin:auto;padding:28px 24px 50px}header{display:flex;align-items:center;gap:13px;margin-bottom:24px}.logo{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--accent);border-radius:13px;color:var(--accent);background:var(--soft);font-size:24px}.logo svg{width:32px;height:32px}h1{font-size:22px;letter-spacing:-.6px;margin:0}p{margin:4px 0;color:var(--muted)}header .actions{margin-left:auto}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--panel)}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.primary{color:var(--accent);background:var(--soft);border-color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap}nav{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:12px}nav button{background:transparent;border-color:transparent}nav button[aria-pressed=true]{background:var(--soft);color:var(--accent)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.stat,.card,.compose{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}.stat strong{display:block;font-size:25px;font-weight:550}.muted,.meta{color:var(--muted);font-size:12px}.target{border-left:3px solid var(--accent);padding:9px 12px;background:var(--soft);margin-bottom:18px;overflow-wrap:anywhere}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}input[type=search]{flex:1;min-width:140px;padding:9px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.card{margin:10px 0;overflow-wrap:anywhere}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.card h3{font-size:14px;margin:0 0 5px}.badge{font-size:11px;color:var(--accent);background:var(--soft);padding:3px 8px;border-radius:20px;white-space:nowrap}.card .actions{margin-top:12px}.card.selected{border-color:var(--accent)}.empty{padding:45px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);padding:12px;max-height:320px;overflow:auto;font:12px/1.65 ui-monospace,monospace}.compose{margin-top:24px}textarea{width:100%;resize:vertical;min-height:80px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:6px;margin:6px 0 12px}.error{color:var(--danger);white-space:pre-wrap;overflow-wrap:anywhere}dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:480px;padding:24px}dialog::backdrop{background:#0008}[hidden]{display:none!important}@media(max-width:480px){main{padding:20px 14px}header{flex-wrap:wrap}header .actions{margin-left:0}.stats{gap:8px}.stat{padding:12px}}
+:root {
+  color-scheme:light dark;
+  --bg:var(--color-background-primary,light-dark(#fff,#181818));
+  --surface:var(--color-background-secondary,light-dark(#f9f9f9,#212121));
+  --hover:var(--color-background-tertiary,light-dark(#ededed,#303030));
+  --text:var(--color-text-primary,light-dark(#181818,#ededed));
+  --muted:var(--color-text-secondary,light-dark(#6b6b6b,#afafaf));
+  --line:var(--color-border-primary,light-dark(#0000001a,#ffffff1f));
+  --danger:var(--color-text-danger,light-dark(#b42318,#ff948a));
+  --radius:var(--border-radius-md,var(--radius-md,8px));
+  font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);
+  font-size:var(--font-text-sm-size,14px);
+  line-height:var(--font-text-sm-line-height,20px);
+  color:var(--text);background:var(--bg);
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+body {min-width:0}
+main {max-width:880px;margin:auto;padding:max(20px,var(--safe-top,0px)) max(24px,var(--safe-right,0px)) calc(24px + var(--safe-bottom,0px)) max(24px,var(--safe-left,0px))}
+header,.identity,.actions,.card-head,.toolbar,.target {display:flex;align-items:center;gap:8px}
+header {align-items:flex-start;gap:16px;margin-bottom:24px}
+.identity {flex:1;min-width:0;align-items:flex-start;gap:12px}
+.logo {display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;color:var(--text)}
+.logo svg {width:28px;height:28px}
+h1 {font-size:var(--font-heading-sm-size,18px);line-height:24px;font-weight:600;letter-spacing:-.25px}
+.subtitle {font-size:13px;line-height:20px;color:var(--muted);margin-top:4px;text-wrap:pretty}
+h2 {font-size:16px;line-height:24px;font-weight:600}
+button,input,textarea {font:inherit;color:inherit}
+button {cursor:pointer;border:0;border-radius:var(--radius);padding:7px 12px;background:transparent;font-weight:500;line-height:20px}
+button:hover:enabled {background:var(--hover)}
+button:disabled {opacity:.45;cursor:default}
+:focus-visible {outline:2px solid var(--color-border-focus,var(--text));outline-offset:2px}
+.icon-button {display:grid;place-items:center;flex:none;width:32px;height:32px;padding:7px;color:var(--muted)}
+.icon-button svg,.search-field svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.primary {color:var(--bg);background:var(--text);border-radius:999px;padding:8px 16px}
+.primary:hover:enabled {background:var(--text);opacity:.86}
+.secondary {border:1px solid var(--line);border-radius:999px}
+.danger {color:var(--danger)}
+.actions {flex-wrap:wrap}
+.stats {display:flex;gap:28px;border-bottom:1px solid var(--line);padding:0 0 20px;margin-bottom:20px}
+.stat {display:flex;align-items:baseline;gap:8px}
+.stat strong {font-size:18px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.muted,.meta {color:var(--muted);font-size:12px;line-height:18px}
+nav {display:flex;gap:2px;width:fit-content;max-width:100%;padding:3px;border-radius:999px;background:var(--surface);margin-bottom:20px}
+nav button {padding:5px 14px;border-radius:999px;color:var(--muted);font-size:13px;white-space:nowrap}
+nav button[aria-pressed=true] {background:var(--bg);color:var(--text);box-shadow:0 1px 3px #00000014}
+.target {justify-content:space-between;min-height:32px;font-size:13px;line-height:20px;margin-bottom:8px;color:var(--muted);overflow-wrap:anywhere}
+.target span {min-width:0}
+.target button {flex:none;padding:4px 8px;font-size:12px}
+#error:empty {display:none}
+#status {margin-bottom:16px;font-size:12px;color:var(--muted)}
+.toolbar {gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.search-field {display:flex;align-items:center;gap:8px;flex:1;min-width:160px;border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted)}
+.search-field:focus-within {border-color:var(--muted)}
+.search-field:has(input:focus-visible),.composer:has(textarea:focus-visible) {outline:2px solid var(--color-border-focus,var(--text));outline-offset:2px}
+input[type=search] {width:100%;min-width:0;border:0;outline:none;background:transparent;font-size:13px;line-height:20px}
+#archive-label {display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+input[type=checkbox] {accent-color:var(--text)}
+.card {padding:16px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.card.selected {background:var(--surface);border-radius:var(--radius)}
+.card-head {justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.card h3 {font-size:14px;line-height:20px;font-weight:600;min-width:0}
+.badge {display:inline-flex;align-items:center;flex:none;gap:5px;font-size:11px;line-height:18px;color:var(--muted);white-space:nowrap}
+.badge::before {content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge[data-state=running],.badge[data-state=completed] {color:var(--color-text-success,light-dark(#178155,#6ac99b))}
+.badge[data-state=failed],.badge[data-state=timed_out],.badge[data-state=interrupted] {color:var(--danger)}
+.command {display:block;font-family:var(--font-mono,ui-monospace,SFMono-Regular,Consolas,monospace);font-size:12px;line-height:18px;margin-bottom:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .actions {margin:8px 0 0 -8px;gap:0}
+.card .actions button {font-size:12px;line-height:18px;padding:5px 8px}
+.card details {margin-top:6px;font-size:12px;color:var(--muted)}
+.card summary {cursor:pointer;width:fit-content}
+.empty {padding:40px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:22px}
+pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;max-height:320px;overflow:auto;font:12px/18px var(--font-mono,ui-monospace,monospace);margin:12px 0 0}
+.compose {margin-top:28px}
+.compose h2 {font-size:14px;line-height:20px;margin-bottom:4px}
+.composer {border:1px solid var(--line);border-radius:var(--border-radius-xl,20px);margin-top:12px;padding:12px}
+.composer:focus-within {border-color:var(--muted)}
+textarea {display:block;width:100%;resize:vertical;min-height:76px;border:0;outline:none;background:transparent;padding:0 4px 12px;line-height:22px}
+textarea::placeholder,input::placeholder {color:var(--muted);opacity:1}
+.composer .actions {justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.error {color:var(--danger);font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+dialog {color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--border-radius-xl,20px);width:min(440px,calc(100% - 32px));padding:24px;box-shadow:0 16px 48px #0003;max-height:calc(100dvh - 48px);overflow:auto}
+dialog::backdrop {background:#0007}
+dialog p {font-size:14px;line-height:22px;margin:12px 0;color:var(--muted)}
+dialog code {font-size:12px;background:var(--surface);padding:2px 5px;border-radius:4px;color:var(--text)}
+dialog .actions {justify-content:flex-end;margin-top:20px}
+[hidden] {display:none!important}
+@media(max-width:480px) {
+  main {padding:max(16px,var(--safe-top,0px)) max(16px,var(--safe-right,0px)) calc(24px + var(--safe-bottom,0px)) max(16px,var(--safe-left,0px))}
+  header {gap:8px;margin-bottom:20px}
+  .identity {gap:8px}.logo {width:24px}.logo svg {width:24px;height:24px}
+  .subtitle {font-size:12px;line-height:18px}
+  .stats {gap:20px}.stat {flex-direction:column-reverse;gap:2px}
+  nav {width:100%}nav button {flex:1;padding:5px 8px}
+  .card {padding:14px 0}.card-head {gap:8px}
+  .card.selected {padding-inline:8px}
+  .composer {padding:10px}.composer .actions {gap:4px}.composer button {font-size:12px;padding:7px 12px}
+}
 </style>
 </head>
 <body><main>
-<header><div class="logo" aria-hidden="true">__YORU_ICON__</div><div><h1>Yoru · 夜航</h1><p>让 Codex 也能像 Claude Code 一样管理后台任务，完成后接续工作。</p></div><div class="actions"><button id="hooks">钩子设置</button><button id="refresh">刷新</button></div></header>
+<header><div class="identity"><div class="logo" aria-hidden="true">__YORU_ICON__</div><div><h1>Yoru · 夜航</h1><p class="subtitle">让 Codex 也能像 Claude Code 一样管理后台任务，完成后接续工作等...</p></div></div><div class="actions"><button id="hooks" class="icon-button" aria-label="钩子设置" aria-haspopup="dialog" aria-controls="hook-dialog" title="钩子设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.6 2.1-2.1 1.2-2.1-.5-2 3.4 1.5 1.6v2.4l-1.5 1.6 2 3.4 2.1-.5 2.1 1.2L9 21h4l.6-2.1 2.1-1.2 2.1.5 2-3.4-1.5-1.6v-2.4l1.5-1.6-2-3.4-2.1.5-2.1-1.2L13 3Z"/><circle cx="11" cy="12" r="3"/></svg></button><button id="refresh" class="icon-button" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button></div></header>
 <div class="stats"><div class="stat"><span class="muted">进行中</span><strong id="active">—</strong></div><div class="stat"><span class="muted">待读取</span><strong id="unread">—</strong></div><div class="stat"><span class="muted">任务总数</span><strong id="total">—</strong></div></div>
 <nav aria-label="功能"><button data-tab="tasks" aria-pressed="true">后台任务</button><button data-tab="threads" aria-pressed="false">选择对话</button><button data-tab="timings" aria-pressed="false">耗时记录</button></nav>
 <div class="target"><span id="target">当前对话 · 下方请求将发送到当前打开的聊天</span> <button id="clear" hidden>清除选择</button></div>
 <p id="error" class="error" role="alert"></p><p id="status" class="muted" role="status" aria-live="polite">正在连接…</p>
-<div class="toolbar"><input id="search" type="search" placeholder="搜索任务、命令或项目" aria-label="搜索"><label id="archive-label" hidden><input id="archive" type="checkbox"> 已归档</label></div>
+<div class="toolbar"><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="search" type="search" placeholder="搜索任务、命令或项目" aria-label="搜索"></label><label id="archive-label" hidden><input id="archive" type="checkbox"> 已归档</label></div>
 <section id="list" aria-label="结果"></section><button id="more" hidden>加载更多对话</button>
-<section class="compose"><strong>交给 AI 安排</strong><p class="muted">描述目标，由 AI 判断依赖、执行方式与审批。选择其他对话只指定任务归属，不会切换或唤醒它。</p><textarea id="goal" placeholder="例如：检查构建问题，把可独立进行的耗时步骤放到后台。" aria-label="任务目标"></textarea><div class="actions"><button id="send" class="primary" disabled>发送到当前对话</button><button id="copy" disabled>复制请求</button></div></section>
-<dialog id="hook-dialog"><h2>审核 Yoru · 夜航 钩子</h2><p>在 Codex 中输入 <code>/hooks</code>，找到 <code>yoru</code>，按宿主提示启用并信任钩子。</p><p>钩子用于记录耗时与提示未完成任务，不批准或改写命令。</p><button id="close-hooks">知道了</button></dialog>
+<section class="compose" aria-labelledby="compose-title"><h2 id="compose-title">交给 AI 安排</h2><p class="muted">由 AI 判断依赖与执行方式。所选对话用于指定任务归属，请求仍发送到当前聊天。</p><div class="composer"><textarea id="goal" placeholder="描述目标，让 AI 安排适合在后台执行的工作…" aria-label="任务目标"></textarea><div class="actions"><button id="copy" disabled>复制请求</button><button id="send" class="primary" disabled>发送到当前对话</button></div></div></section>
+<dialog id="hook-dialog" aria-labelledby="hook-title" aria-describedby="hook-description"><h2 id="hook-title">审核 Yoru 钩子</h2><p id="hook-description">在 Codex 中输入 <code>/hooks</code>，找到 <code>yoru</code>，按宿主提示启用并信任钩子。</p><p>钩子记录命令耗时，并提示尚未完成的任务。</p><div class="actions"><button id="close-hooks" class="primary" autofocus>知道了</button></div></dialog>
+<dialog id="cancel-dialog" aria-labelledby="cancel-title" aria-describedby="cancel-description"><form method="dialog"><h2 id="cancel-title">停止后台任务？</h2><p id="cancel-description"></p><p>这会停止任务及其子进程，已产生的文件会保留。</p><div class="actions"><button value="dismiss" class="secondary" autofocus>返回</button><button value="confirm" class="primary">停止任务</button></div></form></dialog>
 </main><script>
 'use strict';
 const el = id => document.getElementById(id);
 const pending = new Map();
 const activeStates = new Set(['queued','running','cancelling']);
 const labels = {queued:'排队中',running:'运行中',cancelling:'停止中',completed:'已完成',failed:'失败',cancelled:'已取消',timed_out:'已超时',interrupted:'已中断'};
+const notifications = {waiting:'等待投递',sending:'投递中',sent:'已投递',failed:'投递失败',unknown:'结果未知',skipped:'已跳过'};
 let serial = 0, tab = 'tasks', overview = {tasks:[],observations:[]}, threads = [], cursor = null, selected = null, ready = false, busy = false, generation = 0;
 const post = message => window.parent.postMessage({jsonrpc:'2.0',...message},'*');
 function request(method,params){return new Promise((resolve,reject)=>{const id=++serial;const timeout=setTimeout(()=>{pending.delete(id);reject(new Error('请求超时，请刷新后重试。'));},60000);pending.set(id,{resolve,reject,timeout});post({id,method,params});});}
-function theme(context){if(['light','dark'].includes(context?.theme))document.documentElement.style.colorScheme=context.theme;}
+function theme(context){
+  const root=document.documentElement;
+  if(['light','dark'].includes(context?.theme))root.style.colorScheme=context.theme;
+  for(const [name,value] of Object.entries(context?.styles?.variables||{})){
+    if(/^--[a-zA-Z0-9_-]+$/.test(name)&&typeof value==='string')root.style.setProperty(name,value);
+  }
+  if(typeof context?.styles?.css?.fonts==='string'){
+    let style=document.getElementById('yoru-host-fonts');
+    if(!style){style=document.createElement('style');style.id='yoru-host-fonts';document.head.append(style);}
+    style.textContent=context.styles.css.fonts;
+  }
+  for(const side of ['top','right','bottom','left']){
+    const inset=context?.safeAreaInsets?.[side];
+    if(Number.isFinite(inset))root.style.setProperty('--safe-'+side,Math.max(0,inset)+'px');
+  }
+}
 window.addEventListener('message',event=>{
   const message=event.data;
   if(event.source!==window.parent||message?.jsonrpc!=='2.0')return;
@@ -44,6 +157,15 @@ async function tool(name,args={}){const result=await request('tools/call',{name,
 function node(tag,text,className){const item=document.createElement(tag);if(text!==undefined)item.textContent=text;if(className)item.className=className;return item;}
 function action(parent,label,handler){const button=node('button',label);button.onclick=()=>perform(async()=>{button.disabled=true;try{await handler();}finally{button.disabled=false;}});parent.append(button);return button;}
 async function perform(fn){el('error').textContent='';try{await fn();}catch(error){el('error').textContent=error.message;}}
+function confirmCancellation(label){
+  const dialog=el('cancel-dialog');
+  el('cancel-description').textContent=label;
+  dialog.returnValue='';
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});
+    dialog.showModal();
+  });
+}
 function render(){
   const tasks=overview.tasks.filter(task=>!selected||task.sessionId===selected.id);
   el('active').textContent=tasks.filter(task=>activeStates.has(task.status)).length;
@@ -58,12 +180,14 @@ function render(){
   for(const item of rows){
     const card=node('article',undefined,'card'+(tab==='threads'&&selected?.id===item.id?' selected':''));const head=node('div',undefined,'card-head');card.append(head);
     if(tab==='tasks'){
-      head.append(node('h3',item.label),node('span',labels[item.status]||item.status,'badge'));
-      card.append(node('div',item.command,'meta'),node('div',item.cwd,'meta'),node('div',`对话 ${item.sessionId||'未关联'} · 退出码 ${item.exitCode??'—'} · 通知 ${item.notification.status} · ${item.collected?'已读取':'未读取'}`,'meta'));
+      const badge=node('span',labels[item.status]||item.status,'badge');badge.dataset.state=item.status;
+      head.append(node('h3',item.label),badge);
+      card.append(node('code',item.command,'command'),node('div',item.cwd,'meta'),node('div',`退出码 ${item.exitCode??'—'} · 通知${notifications[item.notification.status]||item.notification.status} · ${item.collected?'已读取':'未读取'}`,'meta'));
+      const details=node('details');details.append(node('summary','任务详情'),node('div',`任务 ${item.id}`),node('div',`对话 ${item.sessionId||'未关联'}`));card.append(details);
       if(item.error)card.append(node('p',item.error,'error'));if(item.notification.error)card.append(node('p',item.notification.error,'error'));
       const actions=node('div',undefined,'actions');card.append(actions);
       action(actions,'查看日志',async()=>{const result=await tool('yoru_task',{task_id:item.id,session_id:item.sessionId||'',action:'logs'});let log=card.querySelector('pre');if(!log){log=node('pre');card.append(log);}log.textContent=(result.outputTruncated?'[仅显示日志尾部]\n':'')+(result.output||'暂无输出。');});
-      if(activeStates.has(item.status))action(actions,'取消任务',async()=>{if(!window.confirm('确认停止此后台任务及其子进程？'))return;await tool('yoru_task',{task_id:item.id,session_id:item.sessionId||'',action:'cancel'});await load();});
+      if(activeStates.has(item.status))action(actions,'取消任务',async()=>{if(!await confirmCancellation(item.label))return;await tool('yoru_task',{task_id:item.id,session_id:item.sessionId||'',action:'cancel'});await load();}).classList.add('danger');
     }else if(tab==='threads'){
       head.append(node('h3',item.name),node('span',item.backgroundTasks?`${item.backgroundTasks} 个后台任务`:'运行状态未知','badge'));
       card.append(node('div',item.project,'meta'),node('div',item.id,'meta'));const actions=node('div',undefined,'actions');card.append(actions);action(actions,selected?.id===item.id?'已选择':'选择对话',()=>{selected=item;render();});
