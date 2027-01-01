@@ -9,6 +9,8 @@ const readline = require('node:readline');
 const {readJson,writeJson} = require('./state.cjs');
 const {spawnCodex} = require('./codex-cli.cjs');
 const observations = require('./observations.cjs');
+const activity = require('./activity.cjs');
+const taskCard = require('./task-card.cjs');
 
 // Keep the existing data location so renaming the plugin does not orphan tasks or supervisors.
 const ROOT = path.join(process.env.CODEX_HOME || path.join(os.homedir(),'.codex'),'auto-mode');
@@ -43,7 +45,7 @@ function summarize(task) {
       error = 'Task supervisor is no longer running; exit status is unknown.';
     }
   }
-  return {id:task.id,label:task.label,command:task.command,cwd:task.cwd,sessionId:task.sessionId,
+  return {id:task.id,label:task.label,command:task.command,cwd:task.cwd,sessionId:task.sessionId,turnId:task.turnId || null,
     status,pid:task.pid ?? null,createdAt:task.createdAt || task.startedAt,startedAt:task.startedAt,
     finishedAt:task.finishedAt ?? null,exitCode:task.exitCode ?? null,signal:task.signal || null,error,
     stopReason:stop?.reason || null,stopError:task.stopError || null,
@@ -86,18 +88,20 @@ async function notify(task) {
   }
   writeJson(taskPath(task.id),task);
 }
-function startTask({command,cwd,label,sessionId,autoResume=true,timeoutMs=null}) {
+function startTask({command,cwd,label,sessionId,turnId,autoResume=true,timeoutMs=null}) {
   if (typeof command !== 'string' || !command.trim()) throw new Error('command must be a non-empty string.');
   if (cwd !== undefined && typeof cwd !== 'string') throw new Error('cwd must be a string.');
   if (timeoutMs !== null && (!Number.isFinite(timeoutMs) || timeoutMs < 0 || timeoutMs > 2147483647)) throw new Error('timeout_ms must be between 0 and 2147483647.');
   if (typeof autoResume !== 'boolean') throw new Error('auto_resume must be a boolean.');
   if (sessionId != null && (typeof sessionId !== 'string' || sessionId.length > 200)) throw new Error('Invalid session_id.');
+  if (turnId != null && (typeof turnId !== 'string' || !turnId || turnId.length > 200)) throw new Error('Invalid turn_id.');
   const resolvedCwd = path.resolve(cwd || process.cwd());
   if (!fs.statSync(resolvedCwd).isDirectory()) throw new Error('cwd must be a directory.');
   const id = randomUUID();
   const task = {id,label:typeof label==='string'&&label?label:command.slice(0,80),command,cwd:resolvedCwd,
     sessionId:sessionId || process.env.CODEX_THREAD_ID || null,autoResume,timeoutMs,status:'queued',
     createdAt:new Date().toISOString(),startedAt:null,outputFile:path.join(TASK_DIR,id+'.log'),notification:{status:'waiting'}};
+  task.turnId=turnId || activity.latestTurn(task.sessionId);
   writeJson(taskPath(id),task);
   const watcher = spawn(process.execPath,[__filename,'watch-task',id],{cwd:os.homedir(),detached:true,windowsHide:true,stdio:'ignore'});
   const failedStartup = error=>{
@@ -193,7 +197,8 @@ function tools() {
   const string={type:'string'};
   return [
     ...require('./dashboard.cjs').TOOLS,
-    {name:'task_start',title:'启动后台任务',description:'由模型判断适合时启动独立、非交互且已获授权的后台命令。返回任务 ID，不代表执行或验证成功；需要审批的操作使用宿主原生工具。',inputSchema:{type:'object',required:['command'],properties:{command:string,cwd:string,label:string,session_id:string,auto_resume:{type:'boolean'},timeout_ms:{type:'number',minimum:0,maximum:2147483647}}}},
+    ...taskCard.TOOLS,
+    {name:'task_start',title:'启动后台任务',description:'由模型判断适合时启动独立、非交互且已获授权的后台命令，并展示任务卡片。返回任务 ID，不代表执行或验证成功；需要审批的操作使用宿主原生工具。',_meta:taskCard.META,inputSchema:{type:'object',required:['command'],properties:{command:string,cwd:string,label:string,session_id:string,turn_id:string,auto_resume:{type:'boolean'},timeout_ms:{type:'number',minimum:0,maximum:2147483647}}}},
     {name:'task_list',title:'列出后台任务',description:'列出任务的状态、所属对话、结果读取和通知状态。',inputSchema:{type:'object',properties:{session_id:string,status:string}}},
     {name:'task_status',title:'查看任务状态',description:'查看执行和通知状态；执行完成不等于模型已验证结果。',inputSchema:{type:'object',required:['task_id'],properties:{task_id:string}}},
     {name:'task_collect',title:'收集任务输出',description:'读取日志尾部；终态任务会标记为已读取。',inputSchema:{type:'object',required:['task_id'],properties:{task_id:string}}},
@@ -204,7 +209,8 @@ function tools() {
 }
 function call(name,args) {
   if(require('./dashboard.cjs').TOOLS.some(tool=>tool.name===name)) return require('./dashboard.cjs').call(name,args,module.exports);
-  if(name==='task_start') return startTask({command:args.command,cwd:args.cwd,label:args.label,sessionId:args.session_id,autoResume:args.auto_resume===undefined?true:args.auto_resume,timeoutMs:args.timeout_ms===undefined?null:args.timeout_ms});
+  if(name==='task_card'||name==='yoru_card_state')return taskCard.state(args,module.exports);
+  if(name==='task_start') return startTask({command:args.command,cwd:args.cwd,label:args.label,sessionId:args.session_id,turnId:args.turn_id,autoResume:args.auto_resume===undefined?true:args.auto_resume,timeoutMs:args.timeout_ms===undefined?null:args.timeout_ms});
   if(name==='task_list') return listTasks(args.session_id,args.status);
   if(name==='task_status') return summarize(readTask(args.task_id));
   if(name==='task_collect') return collectTask(args.task_id);
@@ -224,9 +230,9 @@ function serve(entrypoint) {
     try {
       if(request.method==='initialize') result={protocolVersion:request.params?.protocolVersion,capabilities:{tools:{},resources:{}},serverInfo:{name:'yoru',version:'1.0.0'},instructions:'模型负责选择后台执行、分析依赖与验证结果；插件负责进程、日志和向所属对话投递通知。不要用后台任务绕过宿主审批。'};
       else if(request.method==='tools/list')result={tools:tools()};
-      else if(request.method==='resources/list')result={resources:[require('./dashboard.cjs').RESOURCE]};
+      else if(request.method==='resources/list')result={resources:[require('./dashboard.cjs').RESOURCE,taskCard.RESOURCE]};
       else if(request.method==='resources/templates/list')result={resourceTemplates:[]};
-      else if(request.method==='resources/read')result=require('./dashboard.cjs').readResource(request.params?.uri);
+      else if(request.method==='resources/read')result=request.params?.uri===taskCard.RESOURCE.uri?taskCard.readResource():require('./dashboard.cjs').readResource(request.params?.uri);
       else if(request.method==='tools/call'){
         try {
           const data=await call(request.params?.name,request.params?.arguments||{});

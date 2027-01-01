@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>任务</title>
+<style>
+:root{color-scheme:light dark;--bg:var(--color-background-secondary,light-dark(#f5f5f5,#272727));--text:var(--color-text-primary,light-dark(#181818,#ededed));--muted:var(--color-text-secondary,light-dark(#6b6b6b,#afafaf));--line:var(--color-border-primary,light-dark(#0000001a,#ffffff1f));--danger:var(--color-text-danger,light-dark(#b42318,#ff948a));font:13px/20px var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);color:var(--text);background:transparent}
+*{box-sizing:border-box}body{margin:0;padding:2px}details{border:1px solid var(--line);border-radius:var(--border-radius-lg,12px);background:var(--bg);overflow:hidden}summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}.icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;flex:none;color:var(--muted)}strong{font-size:13px;font-weight:600}.counts{font-size:12px;color:var(--muted);flex:1;min-width:0}.chevron{transition:transform .15s}details[open] .chevron{transform:rotate(180deg)}ul{list-style:none;padding:0 12px 6px;margin:0}li{display:flex;align-items:flex-start;gap:10px;padding:6px 0}.dot{width:7px;height:7px;margin:7px 0 0;flex:none;border-radius:50%;background:var(--muted)}li[data-phase=active] .dot{width:11px;height:11px;margin:4px -2px 0;border:1.5px solid var(--line);border-top-color:var(--muted);background:transparent;animation:spin 1s linear infinite}li[data-state=completed] .dot{background:var(--color-text-success,light-dark(#178155,#4acb91))}li:is([data-state=failed],[data-state=timed_out],[data-state=interrupted]) .dot{background:var(--danger)}.label{min-width:0;flex:1;overflow-wrap:anywhere}.kind,.state{font-size:11px;color:var(--muted)}.kind{margin-right:6px}.state{flex:none;max-width:112px;text-align:right}footer{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 10px;color:var(--muted);font-size:11px}footer span{flex:1}button{font:inherit;color:inherit;border:0;background:transparent;border-radius:6px;padding:3px 6px;cursor:pointer}button:hover{background:light-dark(#00000008,#ffffff0d)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--text);outline-offset:2px}.empty{padding:2px 12px 12px;color:var(--muted)}.error{color:var(--danger)}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){li[data-phase=active] .dot{animation:none}.chevron{transition:none}}@media(max-width:380px){summary{flex-wrap:wrap}.counts{flex-basis:calc(100% - 72px)}.state{max-width:80px}}
+</style></head><body>
+<details open><summary><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="5" r="1.5"/><circle cx="4" cy="14" r="1.5"/><path d="M9 5h7M9 14h7"/></svg><strong>任务</strong><span id="counts" class="counts" aria-live="polite">正在连接…</span><svg class="icon chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></summary>
+<ul id="rows" aria-label="任务状态"></ul><p id="empty" class="empty">等待当前任务信息。</p><footer><span id="status" role="status">已结束不代表验证通过。</span><button id="refresh" disabled>刷新</button></footer></details>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),pending=new Map();
+const states={queued:'排队中',running:'运行中',cancelling:'停止中',completed:'执行完成',failed:'执行失败',cancelled:'已取消',timed_out:'超时',interrupted:'中断',active:'调用中',returned:'调用已返回',stopped:'收到停止事件',unknown:'状态待确认'};
+const kinds={task:'后台',command:'命令',agent:'子智能体'};
+let serial=0,scope=null,initialized=false,closed=false,visible=true,busy=false,timer=null,last=null,failures=0,toolFailed=false;
+const openedAt=Date.now();
+const post=message=>window.parent.postMessage({jsonrpc:'2.0',...message},'*');
+function request(method,params){return new Promise((resolve,reject)=>{const id=++serial;const timeout=setTimeout(()=>{pending.delete(id);reject(new Error('读取超时，请刷新重试。'));},10000);pending.set(id,{resolve,reject,timeout});post({id,method,params});});}
+function theme(context){
+  if(['light','dark'].includes(context?.theme))document.documentElement.style.colorScheme=context.theme;
+  for(const [name,value] of Object.entries(context?.styles?.variables||{}))if(/^--[a-zA-Z0-9_-]+$/.test(name)&&typeof value==='string')document.documentElement.style.setProperty(name,value);
+  if(typeof context?.styles?.css?.fonts==='string'){let style=el('host-fonts');if(!style){style=document.createElement('style');style.id='host-fonts';document.head.append(style);}style.textContent=context.styles.css.fonts;}
+}
+function render(data){
+  last=data;const counts=data.counts;
+  el('counts').textContent=`${counts.ended} 已结束 · ${counts.active} 进行中 · ${counts.pending} 待处理`+(counts.unknown?` · ${counts.unknown} 待确认`:'');
+  el('rows').replaceChildren();
+  for(const item of data.items){
+    const row=document.createElement('li');row.dataset.phase=item.phase;row.dataset.state=item.state;
+    const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
+    const label=document.createElement('span');label.className='label';
+    const kind=document.createElement('span');kind.className='kind';kind.textContent=kinds[item.kind]||item.kind;
+    label.append(kind,document.createTextNode(item.label));
+    const state=document.createElement('span');state.className='state';state.textContent=item.kind==='agent'&&item.state==='active'?'运行事件':states[item.state]||item.state;
+    row.append(dot,label,state);el('rows').append(row);
+  }
+  el('empty').hidden=data.items.length>0;
+  el('empty').textContent='本回合尚无任务记录。原生命令和子智能体需要启用 Yoru 钩子。';
+  el('status').className='';el('status').textContent=(data.total>data.items.length?`显示前 ${data.items.length} 项。`:'')+'状态来自任务记录与钩子，结束事件不代表验证通过。';
+}
+function schedule(){
+  clearTimeout(timer);
+  if(closed||toolFailed||!visible||document.hidden||!scope||!initialized||failures>=3)return;
+  if(last?.watching||(!last?.closed&&Date.now()-openedAt<120000))timer=setTimeout(refresh,failures?5000:last?.watching?2000:5000);
+}
+async function refresh(){
+  if(busy||closed||toolFailed||!initialized||!scope)return;busy=true;el('refresh').disabled=true;
+  try{
+    const answer=await request('tools/call',{name:'yoru_card_state',arguments:scope});
+    if(answer?.isError)throw new Error(answer.content?.find(item=>item.type==='text')?.text||'读取状态失败。');
+    const data=answer?.structuredContent;if(!data||!Array.isArray(data.items))throw new Error('卡片状态格式无效。');
+    if(data.turnId)scope.turn_id=data.turnId;
+    if(!toolFailed){render(data);failures=0;}
+  }catch(error){failures++;el('status').className='error';el('status').textContent=error.message;}
+  finally{busy=false;el('refresh').disabled=false;schedule();}
+}
+function bind(data){
+  const session=data?.sessionId||data?.session_id,turn=data?.turnId||data?.turn_id;
+  if(typeof session!=='string'||!session)return;
+  scope={session_id:session,...(typeof turn==='string'&&turn?{turn_id:turn}:{})};
+  if(Array.isArray(data.items))render(data);
+  if(initialized)refresh();
+}
+window.addEventListener('message',event=>{
+  const message=event.data;if(event.source!==window.parent||message?.jsonrpc!=='2.0')return;
+  if(message.method==='ui/notifications/tool-input')bind(message.params?.arguments);
+  if(message.method==='ui/notifications/tool-result'){
+    if(message.params?.isError){toolFailed=true;el('status').className='error';el('status').textContent='工具调用失败，未确认任务已启动。';clearTimeout(timer);}
+    else {toolFailed=false;bind(message.params?.structuredContent);}
+  }
+  if(message.method==='ui/notifications/host-context-changed')theme(message.params);
+  if(message.method==='ping'||message.method==='ui/resource-teardown'){
+    if(message.id!==undefined)post({id:message.id,result:{}});
+    if(message.method==='ui/resource-teardown'){closed=true;clearTimeout(timer);for(const job of pending.values()){clearTimeout(job.timeout);job.reject(new Error('卡片已关闭。'));}pending.clear();}
+    return;
+  }
+  const job=pending.get(message.id);if(!job)return;clearTimeout(job.timeout);pending.delete(message.id);
+  if(message.error)job.reject(new Error(message.error.message||'请求失败。'));else job.resolve(message.result);
+});
+el('refresh').onclick=()=>{failures=0;toolFailed=false;refresh();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else refresh();});
+new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)refresh();else clearTimeout(timer);}).observe(document.body);
+(async()=>{
+  try{
+    if(window.parent===window)throw new Error('请在支持 MCP Apps 的对话中打开任务卡片。');
+    const result=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Yoru 任务卡片',version:'1.0.0'},appCapabilities:{availableDisplayModes:['inline']}});
+    theme(result.hostContext);initialized=true;post({method:'ui/notifications/initialized'});el('refresh').disabled=false;
+    new ResizeObserver(()=>post({method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}})).observe(document.querySelector('details'));
+    await refresh();
+  }catch(error){el('status').className='error';el('status').textContent=error.message;}
+})();
+</script></body></html>

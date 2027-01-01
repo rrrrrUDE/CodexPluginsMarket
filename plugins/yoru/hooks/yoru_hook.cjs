@@ -1,9 +1,12 @@
 'use strict';
 const fs = require('node:fs');
 const observations = require('../app/observations.cjs');
+const activity = require('../app/activity.cjs');
 
 function context(event,text) { return {hookSpecificOutput:{hookEventName:event,additionalContext:text}}; }
 function handle(input) {
+  if (input.review_only) return {};
+  activity.record(input);
   const event = input.hook_event_name;
   if (event === 'PreToolUse') {
     const command = input.tool_input?.command || input.tool_input?.cmd;
@@ -23,13 +26,14 @@ function handle(input) {
       '需要马上使用结果、需要用户输入或审批时使用原生工具。钩子仅记录耗时，不批准、改写或重放命令。' +
       '避免同时修改相同文件或共享输出，启动前查 task_list；任务结束后 task_collect 读取结果再决定下一步。' +
       '只剩后台工作时等待完成通知，不密集轮询。执行结束不等于验证通过，通知失败也不等于任务失败。' +
-      '当前会话：'+JSON.stringify({session_id:input.session_id || null,cwd:input.cwd || null,
+      '长任务或并行子智能体开始时，用 task_card 展示一次当前会话和回合的任务卡片；task_start 会附带卡片，界面自行刷新。' +
+      '当前会话：'+JSON.stringify({session_id:input.session_id || null,turn_id:input.turn_id || null,cwd:input.cwd || null,
         running:tasks.filter(task=>['queued','running','cancelling'].includes(task.status)).map(task=>task.id).slice(0,10),
         uncollected:tasks.filter(task=>!['queued','running','cancelling'].includes(task.status)&&!task.collected).map(task=>task.id).slice(0,10)}));
   }
   return {};
 }
-if (require.main === module || ['PreToolUse','PostToolUse','UserPromptSubmit'].includes(process.argv.at(-1))) {
+if (require.main === module || ['PreToolUse','PostToolUse','UserPromptSubmit','SubagentStart','SubagentStop','Stop','Interrupt'].includes(process.argv.at(-1))) {
   try {
     const input = JSON.parse(fs.readFileSync(0,'utf8'));
     input.hook_event_name ||= process.argv.at(-1);

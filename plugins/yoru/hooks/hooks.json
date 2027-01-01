@@ -39,6 +39,54 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" SubagentStart",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" SubagentStart",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" SubagentStop",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" SubagentStop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" Stop",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" Stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" Interrupt",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" Interrupt",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }
