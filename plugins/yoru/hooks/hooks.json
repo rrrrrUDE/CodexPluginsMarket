@@ -1,5 +1,19 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" SessionStart",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" SessionStart",
+            "additionalContextLimit": 8000,
+            "statusMessage": "加载 Yoru 会话规则",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "^(Bash|exec_command)$",

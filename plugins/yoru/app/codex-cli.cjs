@@ -2,6 +2,7 @@
 const {spawn} = require('node:child_process');
 const {existsSync} = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 
 function spawnCodex(args, options = {}) {
   const settings = {windowsHide:true,stdio:'ignore',...options};
@@ -22,4 +23,16 @@ function spawnCodex(args, options = {}) {
   }
   throw new Error('Codex CLI not found. Set CODEX_BIN to an absolute executable path.');
 }
-module.exports = {spawnCodex};
+function queueMessage(sessionId,message) {
+  return new Promise(resolve=>{
+    let child;
+    try { child=spawnCodex(['queue','--thread',sessionId,'--message',message,'--resume'],{cwd:os.homedir()}); }
+    catch (error) { resolve({status:'failed',error:error.message});return; }
+    let settled=false;
+    const finish=result=>{if(settled)return;settled=true;clearTimeout(timer);resolve(result);};
+    const timer=setTimeout(()=>{finish({status:'unknown',error:'Codex queue timed out; delivery may have occurred. No automatic retry.'});child.kill();},15000);
+    child.once('error',error=>finish({status:'failed',error:error.message}));
+    child.once('exit',code=>finish(code===0?{status:'sent'}:{status:'failed',error:`Codex queue exited with code ${code}`}));
+  });
+}
+module.exports = {spawnCodex,queueMessage};

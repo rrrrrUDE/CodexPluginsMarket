@@ -7,10 +7,11 @@ const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const {readJson,writeJson} = require('./state.cjs');
-const {spawnCodex} = require('./codex-cli.cjs');
+const {queueMessage} = require('./codex-cli.cjs');
 const observations = require('./observations.cjs');
 const activity = require('./activity.cjs');
 const taskCard = require('./task-card.cjs');
+const agentResume = require('./agent-resume.cjs');
 
 // Keep the existing data location so renaming the plugin does not orphan tasks or supervisors.
 const ROOT = path.join(process.env.CODEX_HOME || path.join(os.homedir(),'.codex'),'auto-mode');
@@ -61,30 +62,13 @@ function tail(file,max=12000) {
     return {output:buffer.subarray(0,length).toString('utf8').replace(/^\uFFFD+/,''),outputTruncated:size>max};
   } finally { fs.closeSync(descriptor); }
 }
-function queueMessage(task) {
-  return new Promise(resolve => {
-    let child;
-    try {
-      const message = `后台任务 ${task.id} 状态为 ${task.status}，退出码 ${task.exitCode ?? 'unknown'}。使用 yoru 的 task_collect 读取结果，核实后继续原任务。`;
-      child = spawnCodex(['queue','--thread',task.sessionId,'--message',message,'--resume'],{cwd:os.homedir()});
-    } catch (error) { resolve({status:'failed',error:error.message}); return; }
-    let settled = false;
-    const finish = result => { if (settled) return; settled=true;clearTimeout(timer);resolve(result); };
-    const timer = setTimeout(()=>{
-      finish({status:'unknown',error:'Codex queue timed out; delivery may have occurred. No automatic retry.'});
-      child.kill();
-    },15000);
-    child.once('error',error=>finish({status:'failed',error:error.message}));
-    child.once('exit',code=>finish(code===0 ? {status:'sent'} : {status:'failed',error:`Codex queue exited with code ${code}`}));
-  });
-}
 async function notify(task) {
   if (!task.autoResume || !task.sessionId || task.status === 'cancelled') {
     task.notification = {status:'skipped',reason:task.status==='cancelled'?'cancelled':!task.autoResume?'disabled':'missing_session'};
   } else {
     task.notification = {status:'sending'};
     writeJson(taskPath(task.id),task);
-    task.notification = await queueMessage(task);
+    task.notification = await queueMessage(task.sessionId,`后台任务 ${task.id} 状态为 ${task.status}，退出码 ${task.exitCode ?? 'unknown'}。使用 yoru 的 task_collect 读取结果，核实后继续原任务。`);
   }
   writeJson(taskPath(task.id),task);
 }
@@ -198,7 +182,8 @@ function tools() {
   return [
     ...require('./dashboard.cjs').TOOLS,
     ...taskCard.TOOLS,
-    {name:'task_start',title:'启动后台任务',description:'由模型判断适合时启动独立、非交互且已获授权的后台命令，并展示任务卡片。返回任务 ID，不代表执行或验证成功；需要审批的操作使用宿主原生工具。',_meta:taskCard.META,inputSchema:{type:'object',required:['command'],properties:{command:string,cwd:string,label:string,session_id:string,turn_id:string,auto_resume:{type:'boolean'},timeout_ms:{type:'number',minimum:0,maximum:2147483647}}}},
+    agentResume.TOOL,
+    {name:'task_start',title:'启动后台任务',description:'由模型判断适合时启动独立、非交互且已获授权的后台命令。返回任务 ID，不代表执行或验证成功；需要审批的操作使用宿主原生工具。后台命令由侧边栏管理，不创建子智能体卡片。',inputSchema:{type:'object',required:['command'],properties:{command:string,cwd:string,label:string,session_id:string,turn_id:string,auto_resume:{type:'boolean'},timeout_ms:{type:'number',minimum:0,maximum:2147483647}}}},
     {name:'task_list',title:'列出后台任务',description:'列出任务的状态、所属对话、结果读取和通知状态。',inputSchema:{type:'object',properties:{session_id:string,status:string}}},
     {name:'task_status',title:'查看任务状态',description:'查看执行和通知状态；执行完成不等于模型已验证结果。',inputSchema:{type:'object',required:['task_id'],properties:{task_id:string}}},
     {name:'task_collect',title:'收集任务输出',description:'读取日志尾部；终态任务会标记为已读取。',inputSchema:{type:'object',required:['task_id'],properties:{task_id:string}}},
@@ -209,7 +194,8 @@ function tools() {
 }
 function call(name,args) {
   if(require('./dashboard.cjs').TOOLS.some(tool=>tool.name===name)) return require('./dashboard.cjs').call(name,args,module.exports);
-  if(name==='task_card'||name==='yoru_card_state')return taskCard.state(args,module.exports);
+  if(name==='agent_card'||name==='task_card'||name==='yoru_card_state')return taskCard.state(args);
+  if(name==='agent_yield')return agentResume.register(args);
   if(name==='task_start') return startTask({command:args.command,cwd:args.cwd,label:args.label,sessionId:args.session_id,turnId:args.turn_id,autoResume:args.auto_resume===undefined?true:args.auto_resume,timeoutMs:args.timeout_ms===undefined?null:args.timeout_ms});
   if(name==='task_list') return listTasks(args.session_id,args.status);
   if(name==='task_status') return summarize(readTask(args.task_id));

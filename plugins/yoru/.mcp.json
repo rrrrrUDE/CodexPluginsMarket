@@ -11,7 +11,8 @@
         "CODEX_BIN",
         "CODEX_APP_RUNTIME_CLI_PATH"
       ],
-      "required": false
+      "required": true,
+      "startup_readiness": "connection"
     }
   }
 }
