@@ -34,16 +34,16 @@ description: 查看全局记忆，并在用户表达可跨会话复用的偏好�
 
 ## 常用操作
 
-Windows 优先使用 `py -3`，也可以使用已验证的 `python`。macOS 和 Linux 使用 `python3`。将示例中的技能目录替换为实际路径。
+Windows、macOS 和 Linux 均使用 Node.js 24 或更新版本。将示例中的技能目录替换为实际路径。
 
 1. 自动记忆：判断为稳定全局信息后先查重，再运行。Windows 示例
 
    ```powershell
-   py -3 "<技能目录>/scripts/memory.py" remember --key reply.language --title '回复语言' --content '优先使用中文回复' --category preference --tag language --pin
+   node "<技能目录>/scripts/memory.cjs" remember --key reply.language --title '回复语言' --content '优先使用中文回复' --category preference --tag language --pin
    ```
 
 2. 查询：`search --query <关键词>` 或 `list --important`。
 3. 修改或忘记：先 `get <id>`，核对内容和 `revision`，仅当整条记录都属于删除目标时用 `forget`。删除其中一段时，用 `update` 保存其余原文。两者都应携带 `--expected-revision`。版本冲突时重新读取，不覆盖其他会话的新版本。
 4. 桌面管理：从 ChatGPT Desktop 侧栏打开「记忆」，编辑和预览两栏。用二级标题分隔各条记忆。桌面管理页和 Codex CLI 使用同一份全局 SQLite 数据库。
 
-根据脚本或工具的实际返回结果报告成功、冲突或失败，不要把尝试调用当成已保存。脚本需要 Python 3.10+。详细参数见 [使用说明](references/usage.md)。
+根据脚本或工具的实际返回结果报告成功、冲突或失败，不要把尝试调用当成已保存。脚本使用 Node.js 内置 SQLite，无需额外安装依赖。详细参数见 [使用说明](references/usage.md)。

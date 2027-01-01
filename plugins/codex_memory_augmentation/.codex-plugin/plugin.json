@@ -1,6 +1,6 @@
 {
   "name": "codex_memory_augmentation",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "记忆增强 for ChatGPT Desktop/Codex。跨会话保存、查找和管理全局记忆。",
   "skills": "./skills/",
   "interface": {

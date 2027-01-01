@@ -7,7 +7,7 @@
 # 插件:
 | 插件 | 版本号 | 自我介绍 |
 |-----|--------|---------|
-| codex_memory_augmentation | 1.0.0 | [README](./plugins/codex_memory_augmentation/README.md) |
+| codex_memory_augmentation | 1.1.0 | [README](./plugins/codex_memory_augmentation/README.md) |
 | codex_auto_mode | 1.0.0 | [README](./plugins/codex_auto_mode/README.md) |
 
 # How to install:
