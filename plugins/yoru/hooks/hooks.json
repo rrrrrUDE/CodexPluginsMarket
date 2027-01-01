@@ -97,7 +97,7 @@
             "type": "command",
             "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" Interrupt",
             "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" Interrupt",
-            "timeout": 5
+            "timeout": 3
           }
         ]
       }

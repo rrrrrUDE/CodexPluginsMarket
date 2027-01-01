@@ -3,13 +3,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {readDesktop} = require('./desktop.cjs');
+const hookStatus = require('./hook-status.cjs');
 const URI = 'ui://yoru/dashboard.html';
 const RESOURCE = {uri:URI, name:'Yoru · 夜航', mimeType:'text/html;profile=mcp-app',
   _meta:{ui:{csp:{}}, 'openai/ui':{preferredDisplayMode:'fullscreen', availableDisplayModes:['inline','fullscreen']}}};
 const string = {type:'string'};
 function descriptor(name, title, properties = {}, required = []) {
   return {name, title, description:title, inputSchema:{type:'object', properties, required, additionalProperties:false},
-    annotations:{readOnlyHint:name !== 'yoru_task', destructiveHint:name === 'yoru_task', openWorldHint:false},
+    annotations:{readOnlyHint:!['yoru_task','open_yoru_hook_settings'].includes(name), destructiveHint:name === 'yoru_task', openWorldHint:false},
     _meta:{ui:{visibility:['app']}}};
 }
 const TOOLS = [
@@ -19,6 +20,8 @@ const TOOLS = [
   descriptor('yoru_overview', '读取任务与耗时', {session_id:string}),
   descriptor('yoru_threads', '读取本机对话', {cursor:string, archived:{type:'boolean'}}),
   descriptor('yoru_task', '查看日志或取消任务', {task_id:string, session_id:string, action:{type:'string',enum:['logs','cancel']}}, ['task_id','session_id','action']),
+  descriptor('get_yoru_hook_status', '检测 Yoru 钩子', {cwd:string}),
+  descriptor('open_yoru_hook_settings', '打开 Codex 钩子设置'),
 ];
 
 function validate(name, args) {
@@ -35,6 +38,8 @@ function validate(name, args) {
 async function call(name, args, manager) {
   validate(name,args);
   if (name === 'open_yoru') return {ready:true};
+  if (name === 'get_yoru_hook_status') return hookStatus.checkHooks(args.cwd);
+  if (name === 'open_yoru_hook_settings') return hookStatus.openSettings();
   if (name === 'yoru_overview') return {
     tasks:manager.listTasks(args.session_id), observations:await manager.call('task_observations',{}),
   };
