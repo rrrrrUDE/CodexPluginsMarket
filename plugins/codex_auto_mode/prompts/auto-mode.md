@@ -1,6 +1,6 @@
 ---
 description: Auto mode · 显示功能选项与管理后台任务
-argument-hint: [help|threads|thread THREAD_ID|tasks|status TASK_ID|logs TASK_ID|cancel TASK_ID|timings|run COMMAND]
+argument-hint: [help|threads|thread THREAD_ID|tasks|status TASK_ID|logs TASK_ID|wait TASK_ID|cancel TASK_ID|timings|run COMMAND]
 ---
 
 处理 Auto mode 命令：
@@ -14,6 +14,7 @@ $ARGUMENTS
 - 查看任务：`/prompts:auto-mode tasks`
 - 查看单个任务状态：`/prompts:auto-mode status TASK_ID`
 - 读取任务日志：`/prompts:auto-mode logs TASK_ID`
+- 有界等待任务：`/prompts:auto-mode wait TASK_ID`
 - 取消指定任务：`/prompts:auto-mode cancel TASK_ID`
 - 查看历史命令耗时：`/prompts:auto-mode timings`
 - 后台运行指定命令：`/prompts:auto-mode run COMMAND`
@@ -24,8 +25,9 @@ $ARGUMENTS
 - tasks：调用 task_list，传入用户选定对话的 ID；尚未选择时使用当前 session_id，无法确认时先让用户选择，不混合其他对话的任务。
 - status TASK_ID：调用 task_status。
 - logs TASK_ID：调用 task_collect。
+- wait TASK_ID：调用 task_wait 做一次有界等待；等待结束不代表命令已经结束，不循环轮询。
 - cancel TASK_ID：只对用户明确给出的 ID 调用 task_cancel。
-- timings：调用 task_observations，显示实际历史耗时。
+- timings：调用 task_observations，传入目标工作目录，显示实际历史耗时。
 - run COMMAND：仅在命令非空、用户明确要求后台执行且原有权限允许时，调用 task_start；使用目标对话的 cwd 和 ID，不得借此绕过宿主审批。目标不在本机时，不通过本机 task_start 代为执行。
 
 ## 对话选择
@@ -38,8 +40,10 @@ $ARGUMENTS
 4. 使用宿主当前可用的原生选择工具列出「状态 · 标题 · 项目」供选择；若工具不可用或容量不足，输出编号列表，分页展示（每页最多 20 条），支持下一页、按项目筛选、仅看运行中和刷新。短列表也要显示对应完整 ID；同名对话必须以 ID/主机区分。保持本次列表的序号映射，刷新后重新给出映射。
 5. 用户以序号、完整 ID 或唯一标题选择；歧义时让用户明确目标，不能默认第一项。thread THREAD_ID 可直接定位，但同一 ID 涉及多个主机时也要明确主机。
 6. 选定后调用 read_thread（includeTurns=false）刷新目标元数据，回显「当前目标：标题 / 项目 / 主机 / ID / 状态」，再显示 tasks、run、status、logs、cancel 的用法。选择仅在当前对话内生效；切换目标要明确回显。不得仅因选中就导航、发消息、恢复或中断该对话。
-7. 操作前重新核实目标。status、logs、cancel 必须先用 task_list(session_id=目标 ID) 确认任务属于目标对话；选中了其他对话时，不能把任意任务 ID 直接套用。归档对话可以查看记录，但不得自行取消归档或恢复。用户需要给其他对话发消息时，必须有明确的消息内容与目标授权，才可使用宿主的 send_message_to_thread。
+7. 操作前重新核实目标。status、logs、wait、cancel 必须先用 task_list(session_id=目标 ID) 确认任务属于目标对话；选中了其他对话时，不能把任意任务 ID 直接套用。归档对话可以查看记录，但不得自行取消归档或恢复。用户需要给其他对话发消息时，必须有明确的消息内容与目标授权，才可使用宿主的 send_message_to_thread。
 
 所需宿主对话工具不可用时，说明无法列出完整对话，保留当前会话的任务功能；不要扫描用户文件或从后台任务记录编造对话列表。
 
 缺少参数或输入未知选项时，显示相应用法，不猜测 ID，不启动或取消任务。工具未加载时提示先安装或启用 Auto mode 插件，不编造结果。所有选项和结果直接以对话文本显示，不打开浏览器、面板或弹窗。
+
+分别显示任务执行状态和 notification 投递状态。queued 不是已启动，cancelling 不是已停止，completed 不是结果已验证，sent 不是原会话已处理。读取终态日志后再判断是否继续；失败、超时或中断不自动重跑，取消的任务不自动续跑。

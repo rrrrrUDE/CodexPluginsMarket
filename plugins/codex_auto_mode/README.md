@@ -5,10 +5,10 @@
 ## 功能
 
 - `task_start`、`task_list`、`task_status`、`task_collect`、`task_wait`、`task_cancel`。
-- 对明确的构建、测试和检查命令自动转入后台。
-- 记录命令的实际耗时；后续重复命令达到阈值时自动后台化。
-- 后台任务结束后使用 `codex queue --resume` 通知原会话。
-- 危险、破坏性、部署、远程和凭据相关命令不会自动改写。
+- 由模型按依赖、耗时与交互需求决定前台或后台；独立任务可并行，有依赖的步骤先等结果验证。
+- 钩子记录命令实际耗时并给出建议，不再改写或批准原命令，也不会重复启动已运行的命令。
+- 后台任务结束后使用 `codex queue --resume` 通知原会话，单独记录投递状态与错误。
+- 区分失败、取消、超时和守护进程中断；日志只读取有界尾部，用户取消后不自动续跑。
 
 ## 安装
 
@@ -20,6 +20,8 @@ codex plugin add codex_auto_mode@rrrrrude-plugins-market
 ```
 
 插件钩子需要在 Codex 的 `/hooks` 中审核并信任。任务状态和日志保存在 `$CODEX_HOME/auto-mode/tasks`；未设置 `CODEX_HOME` 时使用用户目录下的 `.codex/auto-mode/tasks`。
+
+升级后需重新加载插件，并按宿主提示重新审核修改过的钩子。新运行时不接管已经启动的旧版守护进程；旧任务应先完成或在旧会话中停止。
 
 ## Prompt 功能选项
 
@@ -39,6 +41,7 @@ node plugins/codex_auto_mode/scripts/install-prompt.cjs
 | `/prompts:auto-mode tasks` | 查看后台任务 |
 | `/prompts:auto-mode status TASK_ID` | 查看指定任务状态 |
 | `/prompts:auto-mode logs TASK_ID` | 读取指定任务日志 |
+| `/prompts:auto-mode wait TASK_ID` | 有界等待任务，超时返回状态但不取消命令 |
 | `/prompts:auto-mode cancel TASK_ID` | 取消指定任务 |
 | `/prompts:auto-mode timings` | 查看历史命令耗时 |
 | `/prompts:auto-mode run COMMAND` | 后台运行明确指定的命令 |
@@ -50,6 +53,18 @@ node plugins/codex_auto_mode/scripts/install-prompt.cjs
 `threads` 通过宿主已有的对话与项目工具分页读取可访问的 Codex 对话（包含归档），按真实状态标记「▶ 运行中」「空闲」「未加载」或「状态未知」，显示项目、主机和对话 ID。运行中的对话优先展示；列表较长时分页，并支持项目筛选、仅看运行中和刷新。原生选择工具可用时显示原生选项，否则使用编号列表；prompt 不改写宿主内建菜单。
 
 选择之后，会先刷新并回显目标，再提供该对话的任务操作。选择本身不发送消息、不恢复或中断对话。任务归属按会话 ID 核实；远程对话不能直接使用本机后台命令执行器。宿主对话工具不可用或部分主机无法连接时，会明确提示可见范围，不将任务记录当成全部对话。
+
+## 模型与运行时的配合
+
+模型负责计划、依赖判断、前后台选择与结果验证；插件负责启动/停止进程、保存状态和日志、向任务所属对话投递完成通知。仅借鉴 Claude Code 中与本插件已有功能相对应的工作方式，详见[对照说明](skills/auto-mode/references/claude-workflow.md)。
+
+任务状态为 `queued`、`running`、`cancelling`，以及终态 `completed`、`failed`、`cancelled`、`timed_out`、`interrupted`。排队状态不表示命令已经启动；退出码为 0 不等于完成条件已经验证。`task_collect` 会把终态结果标记为已读取。
+
+通知另有 `waiting`、`sending`、`sent`、`failed`、`unknown`、`skipped` 状态。投递失败不会覆盖执行结果；投递超时会标记 `unknown`，不自动重试以免重复唤醒。取消的任务不通知原对话。未显式传入 `session_id` 时可使用宿主提供的 `CODEX_THREAD_ID`；操作其他对话时应始终传入选择的目标 ID。
+
+实际耗时样本按执行调用单独保存到 `auto-mode/observations/`，按工作目录与命令汇总，避免并行写入互相覆盖。旧版 `observations.json` 保留在原位，不再用于后台执行判断。命令原文会存入样本，避免把秘密放在命令参数里。
+
+`timeout_ms` 是命令执行的超时，触发进程树停止；`task_wait.timeout_ms` 只是本次等待上限（最多 60 秒）。Windows 的进程树停止可能需要额外时间，期间保持 `cancelling`，不能当作已经停止。无法确认守护进程退出码时标记 `interrupted`，不自动重跑。
 
 ## 卸载
 
@@ -63,4 +78,6 @@ MCP 服务和任务守护进程会在启动时离开插件缓存目录，避免 
 
 ## 限制
 
-安全命令的自动后台化由已信任的 `PreToolUse` 钩子直接改写为任务启动器，相当于对这些命令启用自动模式；如果需要逐次审批，请不要信任或暂时禁用该钩子。后台任务仍使用本机操作系统权限，不替代 Codex 沙箱。插件通过本地任务管理器启动进程，Codex 或机器重启后不会自动恢复正在运行的子进程。自动续跑依赖原会话仍可由本机 `codex queue --resume` 恢复。
+这是后台任务协作，不是 Claude 的 Auto mode 权限分类器，也没有复制其内部模型提示词或创建新的模型实例。后台任务使用本机操作系统权限，不继承原生工具逐次调用的沙箱与审批，模型不得借此绕过宿主审批。机器重启后不恢复命令；自动续跑依赖本机 Codex CLI 和可恢复的原会话。
+
+运行时仅使用 Node.js 标准库和现有 Codex CLI。`CODEX_BIN` 如有设置，需要是现有可执行文件或 JavaScript 入口的绝对路径；不通过 Shell 拼接通知命令。
