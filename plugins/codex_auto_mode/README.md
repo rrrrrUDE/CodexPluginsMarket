@@ -34,6 +34,8 @@ node plugins/codex_auto_mode/scripts/install-prompt.cjs
 | 命令 | 功能 |
 | --- | --- |
 | `/prompts:auto-mode` | 显示功能选项和用法 |
+| `/prompts:auto-mode threads` | 列出对话、项目和运行状态，选择目标 |
+| `/prompts:auto-mode thread THREAD_ID` | 选择明确指定的对话 |
 | `/prompts:auto-mode tasks` | 查看后台任务 |
 | `/prompts:auto-mode status TASK_ID` | 查看指定任务状态 |
 | `/prompts:auto-mode logs TASK_ID` | 读取指定任务日志 |
@@ -42,6 +44,12 @@ node plugins/codex_auto_mode/scripts/install-prompt.cjs
 | `/prompts:auto-mode run COMMAND` | 后台运行明确指定的命令 |
 
 这是纯文本 prompt，不新增 MCP 工具、管理页面或市场插件。命令模板调用现有 Auto mode 工具，使用前需安装并启用插件。模板安装到 `$CODEX_HOME/prompts/auto-mode.md`，默认 `~/.codex/prompts/auto-mode.md`；同名文件内容不同时先备份，相同内容不重复写入。卸载命令入口只需删除此文件。
+
+### 对话选择
+
+`threads` 通过宿主已有的对话与项目工具分页读取可访问的 Codex 对话（包含归档），按真实状态标记「▶ 运行中」「空闲」「未加载」或「状态未知」，显示项目、主机和对话 ID。运行中的对话优先展示；列表较长时分页，并支持项目筛选、仅看运行中和刷新。原生选择工具可用时显示原生选项，否则使用编号列表；prompt 不改写宿主内建菜单。
+
+选择之后，会先刷新并回显目标，再提供该对话的任务操作。选择本身不发送消息、不恢复或中断对话。任务归属按会话 ID 核实；远程对话不能直接使用本机后台命令执行器。宿主对话工具不可用或部分主机无法连接时，会明确提示可见范围，不将任务记录当成全部对话。
 
 ## 限制
 
