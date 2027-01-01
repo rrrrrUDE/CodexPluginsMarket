@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "codex_auto_mode": {
+    "yoru": {
       "command": "node",
       "args": [
         "app/task-manager.cjs"

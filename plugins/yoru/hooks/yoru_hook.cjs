@@ -19,7 +19,7 @@ function handle(input) {
   } else if (event === 'UserPromptSubmit') {
     const tasks = input.session_id ? require('../app/task-manager.cjs').listTasks(input.session_id) : [];
     return context(event,
-      'Auto mode：由你判断并行依赖和是否后台执行；独立、非交互且已授权的长任务可用 task_start。' +
+      'Yoru · 夜航：由你判断并行依赖和是否后台执行；独立、非交互且已授权的长任务可用 task_start。' +
       '需要马上使用结果、需要用户输入或审批时使用原生工具。钩子仅记录耗时，不批准、改写或重放命令。' +
       '避免同时修改相同文件或共享输出，启动前查 task_list；任务结束后 task_collect 读取结果再决定下一步。' +
       '只剩后台工作时等待完成通知，不密集轮询。执行结束不等于验证通过，通知失败也不等于任务失败。' +
@@ -34,6 +34,6 @@ if (require.main === module || ['PreToolUse','PostToolUse','UserPromptSubmit'].i
     const input = JSON.parse(fs.readFileSync(0,'utf8'));
     input.hook_event_name ||= process.argv.at(-1);
     process.stdout.write(JSON.stringify(handle(input)));
-  } catch (error) { process.stderr.write('auto-mode hook: '+error.message); process.exitCode=1; }
+  } catch (error) { process.stderr.write('yoru hook: '+error.message); process.exitCode=1; }
 }
 module.exports = {handle};

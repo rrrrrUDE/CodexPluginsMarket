@@ -10,6 +10,7 @@ const {readJson,writeJson} = require('./state.cjs');
 const {spawnCodex} = require('./codex-cli.cjs');
 const observations = require('./observations.cjs');
 
+// Keep the existing data location so renaming the plugin does not orphan tasks or supervisors.
 const ROOT = path.join(process.env.CODEX_HOME || path.join(os.homedir(),'.codex'),'auto-mode');
 const TASK_DIR = path.join(ROOT,'tasks');
 const ACTIVE = new Set(['queued','running','cancelling']);
@@ -62,7 +63,7 @@ function queueMessage(task) {
   return new Promise(resolve => {
     let child;
     try {
-      const message = `后台任务 ${task.id} 状态为 ${task.status}，退出码 ${task.exitCode ?? 'unknown'}。使用 codex_auto_mode 的 task_collect 读取结果，核实后继续原任务。`;
+      const message = `后台任务 ${task.id} 状态为 ${task.status}，退出码 ${task.exitCode ?? 'unknown'}。使用 yoru 的 task_collect 读取结果，核实后继续原任务。`;
       child = spawnCodex(['queue','--thread',task.sessionId,'--message',message,'--resume'],{cwd:os.homedir()});
     } catch (error) { resolve({status:'failed',error:error.message}); return; }
     let settled = false;
@@ -104,7 +105,7 @@ function startTask({command,cwd,label,sessionId,autoResume=true,timeoutMs=null})
     if(current.status!=='queued') return;
     current.status='failed';current.error=error.message;current.finishedAt=new Date().toISOString();
     writeJson(taskPath(id),current);
-    notify(current).catch(error=>process.stderr.write('auto-mode notification: '+error.message+'\n'));
+    notify(current).catch(error=>process.stderr.write('yoru notification: '+error.message+'\n'));
   };
   watcher.once('error',failedStartup);
   watcher.once('exit',code=>{
@@ -221,7 +222,7 @@ function serve(entrypoint) {
     if(request.id===undefined)return;
     let result;
     try {
-      if(request.method==='initialize') result={protocolVersion:request.params?.protocolVersion,capabilities:{tools:{},resources:{}},serverInfo:{name:'codex_auto_mode',version:'1.0.0'},instructions:'模型负责选择后台执行、分析依赖与验证结果；插件负责进程、日志和向所属对话投递通知。不要用后台任务绕过宿主审批。'};
+      if(request.method==='initialize') result={protocolVersion:request.params?.protocolVersion,capabilities:{tools:{},resources:{}},serverInfo:{name:'yoru',version:'1.0.0'},instructions:'模型负责选择后台执行、分析依赖与验证结果；插件负责进程、日志和向所属对话投递通知。不要用后台任务绕过宿主审批。'};
       else if(request.method==='tools/list')result={tools:tools()};
       else if(request.method==='resources/list')result={resources:[require('./dashboard.cjs').RESOURCE]};
       else if(request.method==='resources/templates/list')result={resourceTemplates:[]};

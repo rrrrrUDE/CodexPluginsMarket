@@ -5,8 +5,8 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 
 function installPrompt(directory = process.env.CODEX_HOME || path.join(os.homedir(),'.codex')) {
-  const target = path.resolve(directory,'prompts','auto-mode.md');
-  const source = fs.readFileSync(path.join(__dirname,'../prompts/auto-mode.md'),'utf8');
+  const target = path.resolve(directory,'prompts','yoru.md');
+  const source = fs.readFileSync(path.join(__dirname,'../prompts/yoru.md'),'utf8');
   fs.mkdirSync(path.dirname(target),{recursive:true});
   if (fs.existsSync(target) && fs.readFileSync(target,'utf8') === source) return {path:target,changed:false};
   const backup = fs.existsSync(target) ? `${target}.${randomUUID()}.bak` : null;

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Yoru · 夜航"
+  short_description: "安排后台任务、查看进度并在完成后续跑"
+  icon_small: "./assets/yoru-small.svg"
+  icon_large: "./assets/yoru.svg"
+  brand_color: "#6B58B5"
+  default_prompt: "使用 Yoru 查看当前后台任务，并安排适合独立执行的耗时步骤。"

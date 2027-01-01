@@ -1,11 +1,15 @@
 {
-  "name": "codex_auto_mode",
+  "name": "yoru",
   "version": "1.0.0",
-  "description": "模拟 Claude Code Auto mode：并行管理后台任务，识别耗时命令，并在任务完成后续跑原会话。",
+  "description": "Yoru · 夜航：并行管理后台任务，记录命令耗时，并在任务完成后续跑原会话。",
   "skills": "./skills/",
   "interface": {
-    "displayName": "Auto mode for Codex",
+    "displayName": "Yoru · 夜航",
     "shortDescription": "并行后台任务与自动续跑",
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo-dark.svg",
+    "composerIcon": "./assets/icon.svg",
+    "composerIconDark": "./assets/icon-dark.svg",
     "defaultPrompt": [
       "把这个任务拆成可并行的后台任务并持续管理。",
       "查看当前后台任务及其输出。",
@@ -19,8 +23,8 @@
       "任务状态与日志",
       "侧边栏管理"
     ],
-    "brandColor": "#D97706",
-    "brandColorDark": "#FBBF24",
+    "brandColor": "#6B58B5",
+    "brandColorDark": "#C8B5FA",
     "category": "Developer Tools"
   },
   "hooks": "./hooks/hooks.json",

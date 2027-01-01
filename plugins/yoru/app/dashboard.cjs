@@ -3,22 +3,22 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {readDesktop} = require('./desktop.cjs');
-const URI = 'ui://codex-auto-mode/dashboard.html';
-const RESOURCE = {uri:URI, name:'Auto mode', mimeType:'text/html;profile=mcp-app',
+const URI = 'ui://yoru/dashboard.html';
+const RESOURCE = {uri:URI, name:'Yoru · 夜航', mimeType:'text/html;profile=mcp-app',
   _meta:{ui:{csp:{}}, 'openai/ui':{preferredDisplayMode:'fullscreen', availableDisplayModes:['inline','fullscreen']}}};
 const string = {type:'string'};
 function descriptor(name, title, properties = {}, required = []) {
   return {name, title, description:title, inputSchema:{type:'object', properties, required, additionalProperties:false},
-    annotations:{readOnlyHint:name !== 'auto_mode_task', destructiveHint:name === 'auto_mode_task', openWorldHint:false},
+    annotations:{readOnlyHint:name !== 'yoru_task', destructiveHint:name === 'yoru_task', openWorldHint:false},
     _meta:{ui:{visibility:['app']}}};
 }
 const TOOLS = [
-  {...descriptor('open_auto_mode', 'Auto mode'),
-    icons:[{src:'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname,'../assets/sidebar.svg')).toString('base64'), mimeType:'image/svg+xml', sizes:['20x20']}],
+  {...descriptor('open_yoru', 'Yoru · 夜航'),
+    icons:[{src:'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname,'../assets/sidebar.svg')).toString('base64'), mimeType:'image/svg+xml', sizes:['64x64']}],
     _meta:{ui:{resourceUri:URI, visibility:['app']}, 'openai/ui':{entrypoints:[{type:'global'}]}}},
-  descriptor('auto_mode_overview', '读取任务与耗时', {session_id:string}),
-  descriptor('auto_mode_threads', '读取本机对话', {cursor:string, archived:{type:'boolean'}}),
-  descriptor('auto_mode_task', '查看日志或取消任务', {task_id:string, session_id:string, action:{type:'string',enum:['logs','cancel']}}, ['task_id','session_id','action']),
+  descriptor('yoru_overview', '读取任务与耗时', {session_id:string}),
+  descriptor('yoru_threads', '读取本机对话', {cursor:string, archived:{type:'boolean'}}),
+  descriptor('yoru_task', '查看日志或取消任务', {task_id:string, session_id:string, action:{type:'string',enum:['logs','cancel']}}, ['task_id','session_id','action']),
 ];
 
 function validate(name, args) {
@@ -34,11 +34,11 @@ function validate(name, args) {
 
 async function call(name, args, manager) {
   validate(name,args);
-  if (name === 'open_auto_mode') return {ready:true};
-  if (name === 'auto_mode_overview') return {
+  if (name === 'open_yoru') return {ready:true};
+  if (name === 'yoru_overview') return {
     tasks:manager.listTasks(args.session_id), observations:await manager.call('task_observations',{}),
   };
-  if (name === 'auto_mode_threads') {
+  if (name === 'yoru_threads') {
     const [threads, projects] = await Promise.all([
       readDesktop('thread/list',{limit:50, cursor:args.cursor || null, archived:args.archived || false, sortKey:'updated_at'}),
       readDesktop('project/list',{limit:100}),
@@ -65,6 +65,7 @@ async function call(name, args, manager) {
 
 function readResource(uri) {
   if (uri !== URI) throw new Error('Unknown resource.');
-  return {contents:[{...RESOURCE, text:fs.readFileSync(path.join(__dirname,'index.html'),'utf8')}]};
+  const icon = fs.readFileSync(path.join(__dirname,'../assets/sidebar.svg'),'utf8').replace('#73767B','currentColor');
+  return {contents:[{...RESOURCE, text:fs.readFileSync(path.join(__dirname,'index.html'),'utf8').replace('__YORU_ICON__',()=>icon)}]};
 }
 module.exports = {TOOLS, RESOURCE, call, readResource};

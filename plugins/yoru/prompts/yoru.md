@@ -1,25 +1,25 @@
 ---
-description: Auto mode · 显示功能选项与管理后台任务
+description: Yoru · 夜航 · 显示功能选项与管理后台任务
 argument-hint: [help|threads|thread THREAD_ID|tasks|status TASK_ID|logs TASK_ID|wait TASK_ID|cancel TASK_ID|timings|run COMMAND]
 ---
 
-处理 Auto mode 命令：
+处理 Yoru · 夜航 命令：
 
 $ARGUMENTS
 
 无参数或参数为 help 时，只显示下面的功能选项和用法，不调用工具、不启动任务：
 
-- 选择要操作的对话：`/prompts:auto-mode threads`
-- 直接选择指定对话：`/prompts:auto-mode thread THREAD_ID`
-- 查看任务：`/prompts:auto-mode tasks`
-- 查看单个任务状态：`/prompts:auto-mode status TASK_ID`
-- 读取任务日志：`/prompts:auto-mode logs TASK_ID`
-- 有界等待任务：`/prompts:auto-mode wait TASK_ID`
-- 取消指定任务：`/prompts:auto-mode cancel TASK_ID`
-- 查看历史命令耗时：`/prompts:auto-mode timings`
-- 后台运行指定命令：`/prompts:auto-mode run COMMAND`
+- 选择要操作的对话：`/prompts:yoru threads`
+- 直接选择指定对话：`/prompts:yoru thread THREAD_ID`
+- 查看任务：`/prompts:yoru tasks`
+- 查看单个任务状态：`/prompts:yoru status TASK_ID`
+- 读取任务日志：`/prompts:yoru logs TASK_ID`
+- 有界等待任务：`/prompts:yoru wait TASK_ID`
+- 取消指定任务：`/prompts:yoru cancel TASK_ID`
+- 查看历史命令耗时：`/prompts:yoru timings`
+- 后台运行指定命令：`/prompts:yoru run COMMAND`
 
-用户明确选择功能后，使用已安装 codex_auto_mode 插件的现有工具：
+用户明确选择功能后，使用已安装 yoru 插件的现有工具：
 
 - threads / thread：按下面的对话选择流程操作。只有选择目标，不发送消息、不启动任务。
 - tasks：调用 task_list，传入用户选定对话的 ID；尚未选择时使用当前 session_id，无法确认时先让用户选择，不混合其他对话的任务。
@@ -44,6 +44,6 @@ $ARGUMENTS
 
 所需宿主对话工具不可用时，说明无法列出完整对话，保留当前会话的任务功能；不要扫描用户文件或从后台任务记录编造对话列表。
 
-缺少参数或输入未知选项时，显示相应用法，不猜测 ID，不启动或取消任务。工具未加载时提示先安装或启用 Auto mode 插件，不编造结果。所有选项和结果直接以对话文本显示，不打开浏览器、面板或弹窗。
+缺少参数或输入未知选项时，显示相应用法，不猜测 ID，不启动或取消任务。工具未加载时提示先安装或启用 Yoru · 夜航 插件，不编造结果。所有选项和结果直接以对话文本显示，不打开浏览器、面板或弹窗。
 
 分别显示任务执行状态和 notification 投递状态。queued 不是已启动，cancelling 不是已停止，completed 不是结果已验证，sent 不是原会话已处理。读取终态日志后再判断是否继续；失败、超时或中断不自动重跑，取消的任务不自动续跑。

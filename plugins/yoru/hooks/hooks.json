@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$PLUGIN_ROOT/hooks/auto_mode_hook.cjs\" PreToolUse",
-            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','auto_mode_hook.cjs'))\" PreToolUse",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" PreToolUse",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" PreToolUse",
             "statusMessage": "记录耗时，供模型决定后台执行",
             "timeout": 5
           }
@@ -20,8 +20,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$PLUGIN_ROOT/hooks/auto_mode_hook.cjs\" PostToolUse",
-            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','auto_mode_hook.cjs'))\" PostToolUse",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" PostToolUse",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" PostToolUse",
             "timeout": 5
           }
         ]
@@ -32,8 +32,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$PLUGIN_ROOT/hooks/auto_mode_hook.cjs\" UserPromptSubmit",
-            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','auto_mode_hook.cjs'))\" UserPromptSubmit",
+            "command": "node \"$PLUGIN_ROOT/hooks/yoru_hook.cjs\" UserPromptSubmit",
+            "commandWindows": "node -e \"require(require('path').join(process.env.PLUGIN_ROOT,'hooks','yoru_hook.cjs'))\" UserPromptSubmit",
             "additionalContextLimit": 2000,
             "timeout": 5
           }

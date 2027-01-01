@@ -39,7 +39,7 @@ function readDesktop(method, params) {
         send(2, method, params);
       } else finish(null, message.result);
     });
-    send(1, 'initialize', {clientInfo:{name:'auto_mode_sidebar', version:'1.0.0'}, capabilities:{experimentalApi:true}});
+    send(1, 'initialize', {clientInfo:{name:'yoru_sidebar', version:'1.0.0'}, capabilities:{experimentalApi:true}});
   });
 }
 

@@ -17,10 +17,10 @@
       "category": "Productivity"
     },
     {
-      "name": "codex_auto_mode",
+      "name": "yoru",
       "source": {
         "source": "local",
-        "path": "./plugins/codex_auto_mode"
+        "path": "./plugins/yoru"
       },
       "policy": {
         "installation": "AVAILABLE",
