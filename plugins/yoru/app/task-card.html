@@ -36,26 +36,37 @@ function render(data){
     row.append(dot,label,state);el('rows').append(row);
   }
   el('empty').hidden=data.items.length>0;
-  el('empty').textContent='启动子智能体后读取真实事件；需要启用 Yoru 子智能体钩子。';
+  el('empty').textContent=data.closed?'该回合已结束，未收到子智能体事件。':'等待子智能体启动事件。';
   el('flow').hidden=!data.continuation;
   el('flow').textContent=data.continuation?(flows[data.continuation.status]||data.continuation.status)+(data.continuation.error?' '+data.continuation.error:''):'';
-  el('status').className='';el('status').textContent=(data.total>data.items.length?`显示前 ${data.items.length} 项。`:'')+'仅显示子智能体。停止事件不代表结果已验证。';
+  const message=data.pathLookupFailed?'暂时无法读取代理路径。可刷新重试，或使用 UUID。'
+    :data.unresolvedPaths?.length?'部分代理路径在本回合找不到唯一匹配。请使用 UUID，或省略筛选。'
+    :data.missing?'尚未收到所选代理的事件。请检查 UUID 是否属于此会话。'
+    :data.total>data.items.length?`显示前 ${data.items.length} 项。`:'停止事件不代表结果已验证。';
+  el('status').className='';el('status').textContent=message;
 }
 function schedule(){
   clearTimeout(timer);
   if(closed||toolFailed||!visible||document.hidden||!scope||!initialized||failures>=3)return;
-  if(last?.watching||(!last?.closed&&Date.now()-openedAt<120000))timer=setTimeout(refresh,failures?5000:last?.watching?2000:5000);
+  if(last?.unresolvedPaths?.length&&!last.watching)return;
+  const elapsed=Date.now()-openedAt;
+  if(last?.watching||(!last?.closed&&elapsed<120000)){
+    const delay=failures||last?.unresolvedPaths?.length?5000:last?.watching?2000:elapsed<10000?750:5000;
+    timer=setTimeout(refresh,delay);
+  }
 }
 async function refresh(){
   if(busy||closed||toolFailed||!initialized||!scope)return;busy=true;el('refresh').disabled=true;
+  const current=scope;
   try{
-    const answer=await request('tools/call',{name:'yoru_card_state',arguments:scope});
+    const answer=await request('tools/call',{name:'yoru_card_state',arguments:current});
+    if(current!==scope||toolFailed)return;
     if(answer?.isError)throw new Error(answer.content?.find(item=>item.type==='text')?.text||'读取状态失败。');
     const data=answer?.structuredContent;if(!data||!Array.isArray(data.items)||data.items.some(item=>item.kind!=='agent'))throw new Error('卡片只接受子智能体状态。');
     if(data.turnId)scope.turn_id=data.turnId;
     if(Array.isArray(data.agentIds))scope.agent_ids=data.agentIds;
-    if(!toolFailed){render(data);failures=0;}
-  }catch(error){failures++;el('status').className='error';el('status').textContent=error.message;}
+    render(data);failures=0;
+  }catch(error){if(current===scope&&!toolFailed){failures++;el('status').className='error';el('status').textContent=error.message;}}
   finally{busy=false;el('refresh').disabled=false;schedule();}
 }
 function bind(data){
@@ -63,8 +74,7 @@ function bind(data){
   if(typeof session!=='string'||!session)return;
   const ids=data?.agentIds||data?.agent_ids;
   scope={session_id:session,...(typeof turn==='string'&&turn?{turn_id:turn}:{}),...(Array.isArray(ids)?{agent_ids:ids}:{})};
-  if(Array.isArray(data.items)&&data.items.every(item=>item.kind==='agent'))render(data);
-  if(initialized)refresh();
+  if(Array.isArray(data.items)&&data.items.every(item=>item.kind==='agent')){render(data);schedule();}
 }
 window.addEventListener('message',event=>{
   const message=event.data;if(event.source!==window.parent||message?.jsonrpc!=='2.0')return;
@@ -84,14 +94,14 @@ window.addEventListener('message',event=>{
 });
 el('refresh').onclick=()=>{failures=0;toolFailed=false;refresh();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer);else refresh();});
-new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)refresh();else clearTimeout(timer);}).observe(document.body);
+new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;schedule();}).observe(document.body);
 (async()=>{
   try{
     if(window.parent===window)throw new Error('请在支持 MCP Apps 的对话中打开子智能体卡片。');
     const result=await request('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'Yoru 子智能体卡片',version:'1.0.0'},appCapabilities:{availableDisplayModes:['inline']}});
     theme(result.hostContext);initialized=true;post({method:'ui/notifications/initialized'});el('refresh').disabled=false;
     new ResizeObserver(()=>post({method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}})).observe(document.querySelector('details'));
-    await refresh();
+    schedule();
   }catch(error){el('status').className='error';el('status').textContent=error.message;}
 })();
 </script></body></html>

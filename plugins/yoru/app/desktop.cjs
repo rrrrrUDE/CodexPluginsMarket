@@ -5,14 +5,14 @@ const readline = require('node:readline');
 const {spawnCodex} = require('./codex-cli.cjs');
 
 // A separate app-server reads local metadata; its loaded status is not the desktop's live status.
-function readDesktop(method, params) {
+function readDesktop(method, params, timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
     const child = spawnCodex(['app-server', '--listen', 'stdio://'], {
       cwd: os.homedir(), stdio: ['pipe', 'pipe', 'ignore'],
     });
     const input = readline.createInterface({input: child.stdout, crlfDelay: Infinity});
     let finished = false;
-    const timer = setTimeout(() => finish(new Error('读取 Codex 本机服务超时，请重试。')), 10000);
+    const timer = setTimeout(() => finish(new Error('读取 Codex 本机服务超时，请重试。')), timeoutMs);
     function finish(error, result) {
       if (finished) return;
       finished = true;

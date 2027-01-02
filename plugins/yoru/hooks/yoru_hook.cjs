@@ -25,16 +25,21 @@ function handle(input) {
       return context(event,'此命令历史耗时较长。本次原生命令继续执行，不得重复启动。下次由模型结合依赖、交互需求和用户授权决定是否改用 task_start。');
     }
   } else if (event === 'PostToolUse') {
+    if (['Agent','spawn_agent'].includes(input.tool_name)) {
+      if (input.agent_id || !input.session_id || !input.turn_id) return {};
+      const scope = JSON.stringify({session_id:input.session_id,turn_id:input.turn_id});
+      return context(event,`Yoru · 夜航：本次若成功启动子智能体且当前主回合还没有卡片，下一步立即调用 agent_card(${scope})，再继续主线。省略 agent_ids 可跟踪本回合所有子智能体。`);
+    }
     observations.finish(input);
   } else if (event === 'UserPromptSubmit') {
     const tasks = input.session_id ? require('../app/task-manager.cjs').listTasks(input.session_id) : [];
     return context(event,
-      'Yoru · 夜航：由你判断并行依赖和是否后台执行；独立、非交互且已授权的长任务可用 task_start。' +
+      'Yoru · 夜航：已决定启动经授权的子智能体时，先用 agent_card 打开当前主回合卡片，再立即启动；已经启动则下一步补开。只传主会话和主回合 ID，同回合复用卡片。用户明确要求用夜航展示时应实际调用该工具。' +
+      '由你判断并行依赖和是否后台执行；独立、非交互且已授权的长任务可用 task_start。' +
       '需要马上使用结果、需要用户输入或审批时使用原生工具。钩子仅记录耗时，不批准、改写或重放命令。' +
       '避免同时修改相同文件或共享输出，启动前查 task_list；任务结束后 task_collect 读取结果再决定下一步。' +
       '只剩后台工作时等待完成通知，不密集轮询。执行结束不等于验证通过，通知失败也不等于任务失败。' +
-      '子智能体启动后，用 agent_card 展示子智能体卡片，传入当前主会话和主回合 ID；卡片只收录子智能体。' +
-      '主 AI 有独立工作则继续；如果只能等子结果，先用 agent_yield 登记真实 agentId，返回 shouldEndTurn 后用 final 结束当前轮，不调用等待工具挂起，也不新建聊天。' +
+      '主 AI 有独立工作则继续；如果只能等子结果，先用 agent_yield 登记真实 agentId（UUID），返回 shouldEndTurn 后用 final 结束当前轮，不调用等待工具挂起，也不新建聊天。' +
       '子智能体停止后插件向同一对话排入续跑消息；续跑时先用原生子智能体工具核实并读取结果，再继续原任务。' +
       '当前会话：'+JSON.stringify({session_id:input.session_id || null,turn_id:input.turn_id || null,cwd:input.cwd || null,
         running:tasks.filter(task=>['queued','running','cancelling'].includes(task.status)).map(task=>task.id).slice(0,10),
